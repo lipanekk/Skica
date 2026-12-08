@@ -4,6 +4,8 @@ import {
   Excalidraw,
   FONT_FAMILY,
   MainMenu,
+  newElementWith,
+  ROUNDNESS,
   THEME,
 } from "@excalidraw/excalidraw";
 import type {
@@ -12,7 +14,10 @@ import type {
   ExcalidrawImperativeAPI,
   ExcalidrawInitialDataState,
 } from "@excalidraw/excalidraw/types";
-import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
+import type {
+  ExcalidrawElement,
+  ExcalidrawRectangleElement,
+} from "@excalidraw/excalidraw/element/types";
 import {
   createSaver,
   deletePage,
@@ -20,11 +25,14 @@ import {
   loadIndex,
   loadLibrary,
   loadPage,
+  loadRadius,
+  DEFAULT_RADIUS,
   loadTemplates,
   newId,
   pickAppState,
   saveIndex,
   saveLibrary,
+  saveRadius,
   saveTemplates,
   writePage,
   type PagesIndex,
@@ -33,13 +41,26 @@ import {
 } from "./storage";
 import { defaultLibraryItems } from "./botLibrary";
 import { PAGES_SIDEBAR, PagesSidebar } from "./PagesSidebar";
+import { RadiusControl } from "./RadiusControl";
 
-/** Výchozí styl nových tvarů: čisté čáry a ostré rohy (ne „ručně kreslené“). */
+/** Výchozí styl nových tvarů: čisté čáry (ne „ručně kreslené“) a normální písmo. */
 const CLEAN_STYLE: Partial<AppState> = {
   currentItemRoughness: 0,
-  currentItemRoundness: "sharp",
   currentItemFontFamily: FONT_FAMILY.Nunito,
 };
+
+/** Tvary, do kterých jde psát text. */
+const TEXT_CONTAINERS = new Set(["rectangle", "diamond", "ellipse"]);
+
+/** Zaoblení obdélníku v px (bez hodnoty = výchozí 32 px z Excalidraw). */
+const radiusOf = (el: ExcalidrawElement) =>
+  el.roundness ? (el.roundness.value ?? 32) : 0;
+
+const roundnessFor = (radius: number): ExcalidrawElement["roundness"] =>
+  radius > 0 ? { type: ROUNDNESS.ADAPTIVE_RADIUS, value: radius } : null;
+
+/** Stav panelu zaoblení: zobrazený, pro které obdélníky a s jakou hodnotou. */
+type RadiusUi = { visible: boolean; ids: string; value: number; dark: boolean };
 
 const PagesIcon = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
@@ -58,6 +79,13 @@ export default function App() {
   const activeIdRef = useRef<string | null>(null);
   const indexRef = useRef<PagesIndex | null>(null);
   const prevNewElementRef = useRef<AppState["newElement"]>(null);
+  const radiusRef = useRef(DEFAULT_RADIUS);
+  const [radiusUi, setRadiusUi] = useState<RadiusUi>({
+    visible: false,
+    ids: "",
+    value: DEFAULT_RADIUS,
+    dark: false,
+  });
 
   const updateIndex = useCallback((next: PagesIndex) => {
     indexRef.current = next;
@@ -67,7 +95,13 @@ export default function App() {
 
   const initialData = useMemo(
     () => async (): Promise<ExcalidrawInitialDataState> => {
-      const [idx, tmpl, library] = await Promise.all([loadIndex(), loadTemplates(), loadLibrary()]);
+      const [idx, tmpl, library, radius] = await Promise.all([
+        loadIndex(),
+        loadTemplates(),
+        loadLibrary(),
+        loadRadius(),
+      ]);
+      radiusRef.current = radius;
       const scene = await loadPage(idx.activeId);
       indexRef.current = idx;
       activeIdRef.current = idx.activeId;
@@ -75,7 +109,11 @@ export default function App() {
       setTemplates(tmpl);
       return {
         elements: scene.elements,
-        appState: { ...scene.appState, ...CLEAN_STYLE },
+        appState: {
+          ...scene.appState,
+          ...CLEAN_STYLE,
+          currentItemRoundness: radius > 0 ? "round" : "sharp",
+        },
         files: scene.files,
         libraryItems: library ?? defaultLibraryItems(),
       };
@@ -189,104 +227,153 @@ export default function App() {
     appState: AppState,
     files: BinaryFiles,
   ) => {
-    // Nově nakreslený obdélník → rovnou otevřít psaní textu uvnitř.
+    // Právě dokončený tvar (obdélník, kosočtverec, elipsa).
     const prev = prevNewElementRef.current;
     prevNewElementRef.current = appState.newElement;
-    if (prev?.type === "rectangle" && !appState.newElement && !appState.editingTextElement) {
-      const rect = elements.find((el) => el.id === prev.id && !el.isDeleted);
-      if (
-        rect &&
-        appState.selectedElementIds[rect.id] &&
-        !rect.boundElements?.some((b) => b.type === "text")
-      ) {
-        // Excalidraw při Enteru na vybraném obdélníku začne psát text v něm.
-        setTimeout(() => {
+    if (prev && TEXT_CONTAINERS.has(prev.type) && !appState.newElement && !appState.editingTextElement) {
+      const shape = elements.find((el) => el.id === prev.id && !el.isDeleted);
+      if (shape && appState.selectedElementIds[shape.id]) {
+        // Nový obdélník dostane nastavené zaoblení.
+        if (shape.type === "rectangle" && radiusOf(shape) !== radiusRef.current && api) {
+          api.updateScene({
+            elements: api
+              .getSceneElementsIncludingDeleted()
+              .map((el) =>
+                el.id === shape.id ? newElementWith(el, { roundness: roundnessFor(radiusRef.current) }) : el,
+              ),
+            captureUpdate: CaptureUpdateAction.EVENTUALLY,
+          });
+        }
+        // Rovnou otevřít psaní textu uvnitř: Excalidraw při Enteru na vybraném tvaru začne psát text v něm.
+        // Volá se hned (ne až později), aby tablet/telefon ukázal klávesnici.
+        if (!shape.boundElements?.some((b) => b.type === "text")) {
           document
             .querySelector(".excalidraw canvas.interactive")
             ?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-        }, 0);
+        }
       }
     }
 
+    // Panel zaoblení: když jsou vybrané obdélníky nebo je zvolený nástroj obdélník.
+    const selectedRects = elements.filter(
+      (el): el is ExcalidrawRectangleElement =>
+        el.type === "rectangle" && !el.isDeleted && !!appState.selectedElementIds[el.id],
+    );
+    const nextUi: RadiusUi = {
+      visible:
+        !appState.editingTextElement &&
+        (selectedRects.length > 0 || appState.activeTool.type === "rectangle"),
+      ids: selectedRects.map((el) => el.id).join(","),
+      value: selectedRects.length > 0 ? radiusOf(selectedRects[0]) : radiusRef.current,
+      dark: appState.theme === THEME.DARK,
+    };
+    setRadiusUi((cur) =>
+      cur.visible === nextUi.visible &&
+      cur.ids === nextUi.ids &&
+      cur.value === nextUi.value &&
+      cur.dark === nextUi.dark
+        ? cur
+        : nextUi,
+    );
+
     const pageId = activeIdRef.current;
     if (pageId) saver.schedule(pageId, { elements, appState: pickAppState(appState), files });
+  };
+
+  /** Posuvník zaoblení: změní vybrané obdélníky a zároveň výchozí hodnotu pro nové. */
+  const handleRadius = (radius: number) => {
+    radiusRef.current = radius;
+    void saveRadius(radius);
+    setRadiusUi((cur) => ({ ...cur, value: radius }));
+    if (!api) return;
+    const ids = new Set(radiusUi.ids ? radiusUi.ids.split(",") : []);
+    api.updateScene({
+      elements: api
+        .getSceneElementsIncludingDeleted()
+        .map((el) => (ids.has(el.id) ? newElementWith(el, { roundness: roundnessFor(radius) }) : el)),
+      appState: { currentItemRoundness: radius > 0 ? "round" : "sharp" },
+      captureUpdate: CaptureUpdateAction.EVENTUALLY,
+    });
   };
 
   const activeName = index?.pages.find((p) => p.id === index.activeId)?.name ?? "";
   const openPages = () => api?.toggleSidebar({ name: PAGES_SIDEBAR });
 
   return (
-    <Excalidraw
-      langCode="cs-CZ"
-      initialData={initialData}
-      onChange={handleChange}
-      onLibraryChange={(items) => saveLibrary(items)}
-      excalidrawAPI={setApi}
-      renderTopRightUI={(isMobile, appState) => {
-        // Na mobilu se vedle lišty nevejde; stránky i tmavý režim jsou tam v menu ☰.
-        if (isMobile) return null;
-        const isDark = appState.theme === THEME.DARK;
-        return (
-          <div className="skica-top-right">
-            <button type="button" className="skica-pages-button" title="Stránky a šablony" onClick={openPages}>
-              <PagesIcon />
-              <span className="skica-pages-button__name">{activeName}</span>
-            </button>
-            <button
-              type="button"
-              className="skica-theme-button"
-              title={isDark ? "Světlý režim" : "Tmavý režim"}
-              aria-label={isDark ? "Světlý režim" : "Tmavý režim"}
-              onClick={() =>
-                api?.updateScene({ appState: { theme: isDark ? THEME.LIGHT : THEME.DARK } })
-              }
-            >
-              {isDark ? (
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="4" />
-                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-                </svg>
-              ) : (
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-                </svg>
-              )}
-            </button>
-          </div>
-        );
-      }}
-    >
-      <MainMenu>
-        <MainMenu.Item icon={<PagesIcon />} onSelect={openPages}>
-          Stránky a šablony
-        </MainMenu.Item>
-        <MainMenu.Separator />
-        <MainMenu.DefaultItems.LoadScene />
-        <MainMenu.DefaultItems.SaveToActiveFile />
-        <MainMenu.DefaultItems.Export />
-        <MainMenu.DefaultItems.SaveAsImage />
-        <MainMenu.DefaultItems.SearchMenu />
-        <MainMenu.DefaultItems.Help />
-        <MainMenu.DefaultItems.ClearCanvas />
-        <MainMenu.Separator />
-        <MainMenu.DefaultItems.ToggleTheme />
-        <MainMenu.DefaultItems.ChangeCanvasBackground />
-      </MainMenu>
+    <div className="skica-app">
+      <Excalidraw
+        langCode="cs-CZ"
+        initialData={initialData}
+        onChange={handleChange}
+        onLibraryChange={(items) => saveLibrary(items)}
+        excalidrawAPI={setApi}
+        renderTopRightUI={(isMobile, appState) => {
+          // Na mobilu se vedle lišty nevejde; stránky i tmavý režim jsou tam v menu ☰.
+          if (isMobile) return null;
+          const isDark = appState.theme === THEME.DARK;
+          return (
+            <div className="skica-top-right">
+              <button type="button" className="skica-pages-button" title="Stránky a šablony" onClick={openPages}>
+                <PagesIcon />
+                <span className="skica-pages-button__name">{activeName}</span>
+              </button>
+              <button
+                type="button"
+                className="skica-theme-button"
+                title={isDark ? "Světlý režim" : "Tmavý režim"}
+                aria-label={isDark ? "Světlý režim" : "Tmavý režim"}
+                onClick={() =>
+                  api?.updateScene({ appState: { theme: isDark ? THEME.LIGHT : THEME.DARK } })
+                }
+              >
+                {isDark ? (
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="12" r="4" />
+                    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                  </svg>
+                )}
+              </button>
+            </div>
+          );
+        }}
+      >
+        <MainMenu>
+          <MainMenu.Item icon={<PagesIcon />} onSelect={openPages}>
+            Stránky a šablony
+          </MainMenu.Item>
+          <MainMenu.Separator />
+          <MainMenu.DefaultItems.LoadScene />
+          <MainMenu.DefaultItems.SaveToActiveFile />
+          <MainMenu.DefaultItems.Export />
+          <MainMenu.DefaultItems.SaveAsImage />
+          <MainMenu.DefaultItems.SearchMenu />
+          <MainMenu.DefaultItems.Help />
+          <MainMenu.DefaultItems.ClearCanvas />
+          <MainMenu.Separator />
+          <MainMenu.DefaultItems.ToggleTheme />
+          <MainMenu.DefaultItems.ChangeCanvasBackground />
+        </MainMenu>
 
-      {index && (
-        <PagesSidebar
-          pages={index.pages}
-          activeId={index.activeId}
-          templates={templates}
-          onSelect={(id) => void switchTo(id)}
-          onAdd={handleAdd}
-          onRename={handleRename}
-          onDelete={(id) => void handleDelete(id)}
-          onSaveTemplate={handleSaveTemplate}
-          onUseTemplate={handleUseTemplate}
-          onDeleteTemplate={handleDeleteTemplate}
-        />
-      )}
-    </Excalidraw>
+        {index && (
+          <PagesSidebar
+            pages={index.pages}
+            activeId={index.activeId}
+            templates={templates}
+            onSelect={(id) => void switchTo(id)}
+            onAdd={handleAdd}
+            onRename={handleRename}
+            onDelete={(id) => void handleDelete(id)}
+            onSaveTemplate={handleSaveTemplate}
+            onUseTemplate={handleUseTemplate}
+            onDeleteTemplate={handleDeleteTemplate}
+          />
+        )}
+      </Excalidraw>
+      {radiusUi.visible && <RadiusControl value={radiusUi.value} dark={radiusUi.dark} onChange={handleRadius} />}
+    </div>
   );
 }

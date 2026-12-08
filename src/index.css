@@ -191,3 +191,55 @@ body,
   font-size: 0.8125rem;
   opacity: 0.6;
 }
+
+/* Obal aplikace kvůli plovoucímu panelu zaoblení. */
+.skica-app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* Panel zaoblení – dole uprostřed (na mobilu nad spodní lištou). */
+.skica-radius {
+  position: absolute;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.875rem;
+  border-radius: 0.75rem;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 4px 16px rgba(0, 0, 0, 0.1);
+  color: #1b1b1f;
+  font-family: system-ui, sans-serif;
+  font-size: 0.875rem;
+}
+
+.skica-radius input[type="range"] {
+  width: 9rem;
+  margin: 0;
+  border: none;
+  background: transparent;
+  accent-color: #6965db;
+}
+
+.skica-radius__value {
+  min-width: 3rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 730px) {
+  .skica-radius {
+    bottom: 5.5rem;
+  }
+}
+
+.skica-radius.is-dark {
+  background: #232329;
+  color: #e3e3e8;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 4px 16px rgba(0, 0, 0, 0.4);
+}

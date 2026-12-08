@@ -243,3 +243,24 @@ export function createSaver(delay: number) {
 
   return { schedule, flush };
 }
+
+const RADIUS_KEY = "skica-radius";
+export const DEFAULT_RADIUS = 16;
+
+/** Výchozí zaoblení rohů nových obdélníků (v px, 0 = ostré). */
+export async function loadRadius(): Promise<number> {
+  try {
+    const raw = await get(RADIUS_KEY);
+    return typeof raw === "number" && raw >= 0 && raw <= 200 ? raw : DEFAULT_RADIUS;
+  } catch {
+    return DEFAULT_RADIUS;
+  }
+}
+
+export async function saveRadius(radius: number) {
+  try {
+    await set(RADIUS_KEY, radius);
+  } catch (err) {
+    console.error("Skica: uložení zaoblení selhalo.", err);
+  }
+}
