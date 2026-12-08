@@ -12,3 +12,182 @@ body,
 #root {
   height: 100dvh;
 }
+
+/* Tlačítko tmavého režimu. */
+.skica-theme-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: none;
+  border-radius: 0.5rem;
+  background-color: var(--color-surface-low);
+  color: var(--color-on-surface);
+  cursor: pointer;
+}
+
+.skica-theme-button:hover {
+  background-color: var(--color-surface-high);
+}
+
+/* Pravý horní roh: tlačítko stránek + tmavý režim. */
+.skica-top-right {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.skica-pages-button {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 12rem;
+  height: 2.25rem;
+  padding: 0 0.75rem;
+  border: none;
+  border-radius: 0.5rem;
+  background-color: var(--color-surface-low);
+  color: var(--color-on-surface);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.skica-pages-button:hover {
+  background-color: var(--color-surface-high);
+}
+
+.skica-pages-button__name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Panel stránek a šablon. */
+.skica-sidebar__title {
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.skica-sidebar__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0 0.75rem 1rem;
+  overflow-y: auto;
+  color: var(--color-on-surface);
+}
+
+.skica-sidebar__section {
+  margin-top: 1rem;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.skica-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.skica-list__item {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.25rem;
+  padding: 0 0.25rem;
+  border-radius: 0.5rem;
+}
+
+.skica-list__item.is-active {
+  background-color: var(--color-surface-primary-container, var(--color-surface-high));
+}
+
+.skica-list__name,
+.skica-list__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: left;
+  font: inherit;
+  font-size: 0.875rem;
+  color: inherit;
+}
+
+.skica-list__name {
+  padding: 0.5rem 0.25rem;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.skica-list__label {
+  padding: 0 0.25rem;
+}
+
+.skica-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--color-primary);
+  border-radius: 0.375rem;
+  background: var(--island-bg-color);
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.skica-icon-btn,
+.skica-small-btn,
+.skica-btn {
+  border: none;
+  border-radius: 0.375rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.skica-icon-btn {
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: 1rem;
+  opacity: 0.6;
+}
+
+.skica-icon-btn:hover:not(:disabled),
+.skica-small-btn:hover,
+.skica-btn:hover {
+  background-color: var(--color-surface-high);
+  opacity: 1;
+}
+
+.skica-icon-btn:disabled {
+  opacity: 0.2;
+  cursor: default;
+}
+
+.skica-small-btn {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--color-primary);
+}
+
+.skica-btn {
+  padding: 0.5rem 0.75rem;
+  background-color: var(--color-surface-low);
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.skica-hint {
+  margin: 0;
+  font-size: 0.8125rem;
+  opacity: 0.6;
+}

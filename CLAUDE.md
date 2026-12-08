@@ -12,8 +12,14 @@ Dělej jen to, co je zadané. Nic navíc nepřidávej (funkce, knihovny, refakto
 ## Struktura
 - `index.html` – vstup, titulek „Skica“
 - `src/main.tsx` – start Reactu, import CSS Excalidraw
-- `src/App.tsx` – komponenta `<Excalidraw>` (jazyk cs-CZ, načtení + autosave)
-- `src/storage.ts` – načítání/ukládání do IndexedDB (prvky, obrázky, barva pozadí, scroll, zoom; zpoždění 500 ms; poškozená data → prázdné plátno)
+- `src/App.tsx` – komponenta `<Excalidraw>`: jazyk cs-CZ, načtení + autosave, přepínání stránek, šablony,
+  čistý styl nových tvarů (roughness 0, ostré rohy, písmo Nunito), po nakreslení obdélníku rovnou psaní textu,
+  vpravo nahoře tlačítko stránek a tmavého režimu (jen PC; na mobilu v menu ☰)
+- `src/PagesSidebar.tsx` – postranní panel: seznam stránek (přepnout, přejmenovat, smazat, nová) a šablony
+- `src/botLibrary.ts` – výchozí položky knihovny: kartičky Claude, Grok, Bot
+- `src/storage.ts` – IndexedDB: seznam stránek (`skica-pages`), každá stránka zvlášť (`skica-page:<id>`: prvky,
+  obrázky, barva pozadí, scroll, zoom), šablony (`skica-templates`), knihovna (`skica-library`);
+  zpoždění 500 ms; poškozená data → prázdné plátno; stará data z první verze se převedou na „Stránka 1“
 - `src/index.css` – plátno přes celou obrazovku
 - `vite.config.ts` – `base` = `/<název-repa>/`
 - `.github/workflows/deploy.yml` – build a nasazení na GitHub Pages po pushi do `main`
