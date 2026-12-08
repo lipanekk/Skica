@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CaptureUpdateAction,
   Excalidraw,
@@ -25,6 +25,7 @@ import {
   loadIndex,
   loadLibrary,
   loadPage,
+  loadPinned,
   loadRadius,
   DEFAULT_RADIUS,
   loadTemplates,
@@ -32,6 +33,7 @@ import {
   pickAppState,
   saveIndex,
   saveLibrary,
+  savePinned,
   saveRadius,
   saveTemplates,
   writePage,
@@ -42,6 +44,8 @@ import {
 import { defaultLibraryItems } from "./botLibrary";
 import { PAGES_SIDEBAR, PagesSidebar } from "./PagesSidebar";
 import { RadiusControl } from "./RadiusControl";
+import { ColorBar } from "./ColorBar";
+import { isShapeTool, ToolsGroup, type ShapeTool } from "./ToolsGroup";
 
 /** Výchozí styl nových tvarů: čisté čáry (ne „ručně kreslené“) a normální písmo. */
 const CLEAN_STYLE: Partial<AppState> = {
@@ -58,6 +62,9 @@ const radiusOf = (el: ExcalidrawElement) =>
 
 const roundnessFor = (radius: number): ExcalidrawElement["roundness"] =>
   radius > 0 ? { type: ROUNDNESS.ADAPTIVE_RADIUS, value: radius } : null;
+
+/** Rozestup teček na pozadí (v jednotkách plátna). */
+const DOT_GAP = 32;
 
 /** Stav panelu zaoblení: zobrazený, pro které obdélníky a s jakou hodnotou. */
 type RadiusUi = { visible: boolean; ids: string; value: number; dark: boolean };
@@ -87,6 +94,36 @@ export default function App() {
     dark: false,
   });
 
+  const [activeTool, setActiveTool] = useState("selection");
+  const [strokeColor, setStrokeColor] = useState("#1e1e1e");
+  const [pinned, setPinned] = useState<ShapeTool[]>([]);
+  // Plátno Excalidraw je průhledné, barvu pozadí stránky (a tečky) kreslí vrstva pod ním.
+  const bgRef = useRef("#ffffff");
+  const dotsRef = useRef<HTMLDivElement>(null);
+
+  /** Posune a zvětší tečky podle posunu a zoomu plátna. */
+  const updateDots = useCallback((appState: Pick<AppState, "scrollX" | "scrollY" | "zoom" | "theme">) => {
+    const el = dotsRef.current;
+    if (!el) return;
+    const size = DOT_GAP * appState.zoom.value;
+    el.style.backgroundColor = bgRef.current;
+    el.style.backgroundSize = `${size}px ${size}px`;
+    el.style.backgroundPosition = `${appState.scrollX * appState.zoom.value - size / 2}px ${
+      appState.scrollY * appState.zoom.value - size / 2
+    }px`;
+    el.classList.toggle("is-hidden", size < 8);
+    el.classList.toggle("is-dark", appState.theme === THEME.DARK);
+  }, []);
+
+  useEffect(() => {
+    void loadPinned().then((p) => setPinned(p.filter(isShapeTool)));
+  }, []);
+
+  const handlePinned = (next: ShapeTool[]) => {
+    setPinned(next);
+    void savePinned(next);
+  };
+
   const updateIndex = useCallback((next: PagesIndex) => {
     indexRef.current = next;
     setIndex(next);
@@ -103,6 +140,7 @@ export default function App() {
       ]);
       radiusRef.current = radius;
       const scene = await loadPage(idx.activeId);
+      bgRef.current = scene.appState.viewBackgroundColor;
       indexRef.current = idx;
       activeIdRef.current = idx.activeId;
       setIndex(idx);
@@ -112,6 +150,7 @@ export default function App() {
         appState: {
           ...scene.appState,
           ...CLEAN_STYLE,
+          viewBackgroundColor: "transparent",
           currentItemRoundness: radius > 0 ? "round" : "sharp",
         },
         files: scene.files,
@@ -126,9 +165,15 @@ export default function App() {
     (scene: SceneData) => {
       if (!api) return;
       api.addFiles(Object.values(scene.files));
+      bgRef.current = scene.appState.viewBackgroundColor;
       api.updateScene({
         elements: scene.elements,
-        appState: { ...scene.appState, editingTextElement: null, selectedElementIds: {} },
+        appState: {
+          ...scene.appState,
+          viewBackgroundColor: "transparent",
+          editingTextElement: null,
+          selectedElementIds: {},
+        },
         captureUpdate: CaptureUpdateAction.NEVER,
       });
       api.history.clear();
@@ -200,7 +245,7 @@ export default function App() {
       id: newId(),
       name: name.trim(),
       elements: api.getSceneElements(),
-      appState: pickAppState(api.getAppState()),
+      appState: { ...pickAppState(api.getAppState()), viewBackgroundColor: bgRef.current },
       files: api.getFiles(),
     };
     const next = [...templates, template];
@@ -227,6 +272,15 @@ export default function App() {
     appState: AppState,
     files: BinaryFiles,
   ) => {
+    // Barva pozadí zvolená v menu → převezme ji vrstva s tečkami, plátno zůstane průhledné.
+    if (appState.viewBackgroundColor !== "transparent") {
+      bgRef.current = appState.viewBackgroundColor;
+      api?.updateScene({ appState: { viewBackgroundColor: "transparent" } });
+    }
+    updateDots(appState);
+    setActiveTool(appState.activeTool.type);
+    setStrokeColor(appState.currentItemStrokeColor);
+
     // Právě dokončený tvar (obdélník, kosočtverec, elipsa).
     const prev = prevNewElementRef.current;
     prevNewElementRef.current = appState.newElement;
@@ -277,7 +331,11 @@ export default function App() {
     );
 
     const pageId = activeIdRef.current;
-    if (pageId) saver.schedule(pageId, { elements, appState: pickAppState(appState), files });
+    if (pageId) saver.schedule(pageId, {
+        elements,
+        appState: { ...pickAppState(appState), viewBackgroundColor: bgRef.current },
+        files,
+      });
   };
 
   /** Posuvník zaoblení: změní vybrané obdélníky a zároveň výchozí hodnotu pro nové. */
@@ -296,11 +354,30 @@ export default function App() {
     });
   };
 
+  /** Barva z palety: pro nové tvary i pro vybrané prvky (včetně textu uvnitř nich). */
+  const handleColor = (color: string) => {
+    setStrokeColor(color);
+    if (!api) return;
+    const selected = api.getAppState().selectedElementIds;
+    api.updateScene({
+      elements: api
+        .getSceneElementsIncludingDeleted()
+        .map((el) =>
+          selected[el.id] || (el.type === "text" && el.containerId && selected[el.containerId])
+            ? newElementWith(el, { strokeColor: color })
+            : el,
+        ),
+      appState: { currentItemStrokeColor: color },
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    });
+  };
+
   const activeName = index?.pages.find((p) => p.id === index.activeId)?.name ?? "";
   const openPages = () => api?.toggleSidebar({ name: PAGES_SIDEBAR });
 
   return (
     <div className="skica-app">
+      <div ref={dotsRef} className="skica-dots" aria-hidden="true" />
       <Excalidraw
         langCode="cs-CZ"
         initialData={initialData}
@@ -373,6 +450,14 @@ export default function App() {
           />
         )}
       </Excalidraw>
+      <ToolsGroup
+        activeTool={activeTool}
+        pinned={pinned}
+        dark={radiusUi.dark}
+        onSelect={(type) => api?.setActiveTool({ type })}
+        onPinnedChange={handlePinned}
+      />
+      <ColorBar value={strokeColor} dark={radiusUi.dark} onChange={handleColor} />
       {radiusUi.visible && <RadiusControl value={radiusUi.value} dark={radiusUi.dark} onChange={handleRadius} />}
     </div>
   );

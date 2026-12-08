@@ -203,7 +203,7 @@ body,
 .skica-radius {
   position: absolute;
   left: 50%;
-  bottom: 1rem;
+  bottom: 4.5rem;
   transform: translateX(-50%);
   z-index: 10;
   display: flex;
@@ -223,7 +223,7 @@ body,
   margin: 0;
   border: none;
   background: transparent;
-  accent-color: #6965db;
+  accent-color: #7b4ce9;
 }
 
 .skica-radius__value {
@@ -234,7 +234,7 @@ body,
 
 @media (max-width: 730px) {
   .skica-radius {
-    bottom: 5.5rem;
+    bottom: 9rem;
   }
 }
 
@@ -242,4 +242,267 @@ body,
   background: #232329;
   color: #e3e3e8;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+/* ---------- Tečkované pozadí (pod průhledným plátnem) ---------- */
+.skica-dots {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: #fff;
+  background-image: radial-gradient(circle, #1e1e1e 1.5px, transparent 2px);
+  background-size: 32px 32px;
+}
+
+.skica-dots.is-hidden {
+  background-image: none;
+}
+
+/* Tmavý režim stejně jako plátno Excalidraw (invertované barvy). */
+.skica-dots.is-dark {
+  filter: invert(93%) hue-rotate(180deg);
+}
+
+/* ---------- Neon vzhled ovládání (fialová z palety) ---------- */
+.skica-app .excalidraw,
+.skica-app .excalidraw.theme--dark {
+  --skica-neon: #7b4ce9;
+  --skica-glow: 0 0 0 1px rgba(123, 76, 233, 0.9), 0 0 12px rgba(123, 76, 233, 0.6);
+  --color-primary: #7b4ce9;
+  --color-primary-darker: #6a3bd8;
+  --color-primary-darkest: #5a2fc2;
+  --color-primary-hover: #6a3bd8;
+  --color-primary-light: #ece4fd;
+  --color-primary-light-darker: #dccffb;
+  --color-surface-primary-container: #ece4fd;
+  --color-on-primary-container: #4c1fc0;
+  --color-brand-hover: #6a3bd8;
+  --color-brand-active: #5a2fc2;
+}
+
+.skica-app .excalidraw.theme--dark {
+  --color-primary: #a383ff;
+  --color-primary-darker: #b89dff;
+  --color-primary-darkest: #c9b4ff;
+  --color-primary-hover: #b89dff;
+  --color-primary-light: #3b2a6b;
+  --color-primary-light-darker: #4a3684;
+  --color-surface-primary-container: #3b2a6b;
+  --color-on-primary-container: #ece4fd;
+  --color-brand-hover: #b89dff;
+  --color-brand-active: #c9b4ff;
+}
+
+/* Vybraný nástroj v liště svítí. */
+.skica-app .excalidraw .ToolIcon .ToolIcon_type_radio:checked + .ToolIcon__icon,
+.skica-app .excalidraw .ToolIcon .ToolIcon_type_checkbox:checked + .ToolIcon__icon,
+.skica-tool.is-active {
+  box-shadow: var(--skica-glow);
+}
+
+.skica-app .excalidraw .App-toolbar {
+  box-shadow: 0 0 0 1px rgba(123, 76, 233, 0.25), 0 4px 18px rgba(123, 76, 233, 0.18);
+}
+
+.skica-pages-button:hover,
+.skica-theme-button:hover {
+  box-shadow: var(--skica-glow);
+}
+
+/* Původní tlačítka tvarů jsou schovaná ve skupině „Tvary“ (zkratky 2–7 fungují dál). */
+.skica-app .excalidraw .ToolIcon:has(> input[data-testid="toolbar-rectangle"]),
+.skica-app .excalidraw .ToolIcon:has(> input[data-testid="toolbar-diamond"]),
+.skica-app .excalidraw .ToolIcon:has(> input[data-testid="toolbar-ellipse"]),
+.skica-app .excalidraw .ToolIcon:has(> input[data-testid="toolbar-arrow"]),
+.skica-app .excalidraw .ToolIcon:has(> input[data-testid="toolbar-line"]),
+.skica-app .excalidraw .ToolIcon:has(> input[data-testid="toolbar-freedraw"]) {
+  display: none;
+}
+
+/* ---------- Skupina „Tvary“ + připnuté nástroje v liště ---------- */
+.skica-tools {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.skica-tool {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--default-button-size, 2.25rem);
+  height: var(--default-button-size, 2.25rem);
+  padding: 0;
+  border: none;
+  border-radius: var(--border-radius-lg, 0.5rem);
+  background: none;
+  color: var(--icon-fill-color);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.skica-tool svg {
+  width: var(--default-icon-size, 1rem);
+  height: var(--default-icon-size, 1rem);
+}
+
+.skica-tool:hover {
+  background-color: var(--button-hover-bg, var(--color-surface-high));
+}
+
+.skica-tool.is-active,
+.skica-tool.is-open {
+  background-color: var(--color-surface-primary-container);
+  color: var(--color-on-primary-container);
+}
+
+/* Malý trojúhelníček = skupina s více nástroji. */
+.skica-tool--group::after {
+  content: "";
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  border-left: 5px solid transparent;
+  border-bottom: 5px solid currentColor;
+  opacity: 0.6;
+}
+
+.skica-tools-menu {
+  position: fixed;
+  z-index: 100;
+  transform: translateX(-50%);
+  padding: 0.5rem;
+  border-radius: 0.75rem;
+  background: #fff;
+  color: #1b1b1f;
+  box-shadow: 0 0 0 1px rgba(123, 76, 233, 0.45), 0 0 18px rgba(123, 76, 233, 0.3), 0 6px 20px rgba(0, 0, 0, 0.1);
+  font-family: system-ui, sans-serif;
+}
+
+.skica-tools-menu.is-dark {
+  background: #232329;
+  color: #e3e3e8;
+}
+
+.skica-tools-menu__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 4.75rem);
+  gap: 0.25rem;
+}
+
+.skica-tools-menu__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem 0.25rem;
+  border: none;
+  border-radius: 0.5rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.skica-tools-menu__item svg {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+.skica-tools-menu__item:hover {
+  background: rgba(123, 76, 233, 0.1);
+}
+
+.skica-tools-menu__item.is-active {
+  background: rgba(123, 76, 233, 0.16);
+  box-shadow: 0 0 0 1px #7b4ce9, 0 0 10px rgba(123, 76, 233, 0.5);
+}
+
+.skica-tools-menu__hint {
+  margin: 0.5rem 0.25rem 0.125rem;
+  font-size: 0.75rem;
+  opacity: 0.6;
+}
+
+.skica-tool-ghost {
+  position: fixed;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  transform: translate(-50%, -50%);
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #4c1fc0;
+  box-shadow: 0 0 0 1px #7b4ce9, 0 0 16px rgba(123, 76, 233, 0.6);
+  pointer-events: none;
+}
+
+.skica-tool-ghost svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* ---------- Paleta barev (dole uprostřed) ---------- */
+.skica-colors {
+  position: absolute;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(123, 76, 233, 0.25), 0 4px 18px rgba(123, 76, 233, 0.18);
+}
+
+.skica-colors.is-dark {
+  background: #232329;
+}
+
+.skica-colors__swatch {
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--swatch);
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+
+.skica-colors__swatch:hover {
+  transform: scale(1.12);
+}
+
+.skica-colors__swatch.is-active {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px var(--swatch), 0 0 12px var(--swatch);
+}
+
+.skica-colors.is-dark .skica-colors__swatch.is-active {
+  border-color: #232329;
+}
+
+@media (max-width: 730px) {
+  .skica-colors {
+    bottom: 5.5rem;
+  }
+}
+
+/* V tmavém režimu se černá kreslí světle – kolečko ukáže světlý okraj. */
+.skica-colors.is-dark .skica-colors__swatch:first-child {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+}
+
+.skica-colors.is-dark .skica-colors__swatch:first-child.is-active {
+  box-shadow: 0 0 0 2px #e3e3e8, 0 0 12px rgba(255, 255, 255, 0.5);
 }

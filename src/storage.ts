@@ -264,3 +264,23 @@ export async function saveRadius(radius: number) {
     console.error("Skica: uložení zaoblení selhalo.", err);
   }
 }
+
+const PINNED_KEY = "skica-pinned-tools";
+
+/** Nástroje připnuté do hlavní lišty (z nabídky Tvary). */
+export async function loadPinned(): Promise<string[]> {
+  try {
+    const raw = await get(PINNED_KEY);
+    return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function savePinned(tools: string[]) {
+  try {
+    await set(PINNED_KEY, tools);
+  } catch (err) {
+    console.error("Skica: uložení připnutých nástrojů selhalo.", err);
+  }
+}
