@@ -46,6 +46,7 @@ Dělej jen to, co je zadané. Nic navíc nepřidávej (funkce, knihovny, refakto
   obrázky, barva pozadí, scroll, zoom), šablony (`skica-templates`), knihovna (`skica-library`), zaoblení (`skica-radius`), připnuté nástroje (`skica-pinned-tools`), vlastní barva (`skica-custom-color`), bloky (`skica-blocks`), velké bloky (`skica-big-blocks`); stránka bez `type` = whiteboard;
   zpoždění 500 ms; poškozená data → prázdné plátno; stará data z první verze se převedou na „Stránka 1“
 - `src/index.css` – plátno přes celou obrazovku
+- iPad / Apple Pencil: v `index.html` viewport bez zoomu a meta pro appku na ploše; v `index.css` safe-area insety a blok `@media (pointer: coarse)` (bez pružení a zoomu dvojklepnutím, bez označování textu na ovládání, dotykové cíle 44 px); pen mode Excalidraw se pamatuje mezi sešity (`App.tsx`); na dotyku `navigator.storage.persist()` (`main.tsx`)
 - `vite.config.ts` – `base` = `/<název-repa>/`
 - `.github/workflows/deploy.yml` – build a nasazení na GitHub Pages po pushi do `main`
 
