@@ -22,11 +22,13 @@ Dělej jen to, co je zadané. Nic navíc nepřidávej (funkce, knihovny, refakto
   přetáhnout do lišty (připnout) a z lišty ven (odepnout)
 - `src/ColorBar.tsx` + `src/palette.ts` – paleta 7 barev pro kreslení (dole uprostřed) + duhové kolečko vlastní barvy
 - `src/ColorPicker.tsx` – výběr barvy bez knihoven: plocha sytost/jas, odstín, průhlednost, kapátko, hex pole
+- `src/BlocksSidebar.tsx` – panel Bloky: uložit výběr jako blok (i s obrázky), vložit kopii doprostřed obrazovky, přejmenovat, smazat;
+  tlačítko „Uložit jako blok“ dole, když je něco vybrané; panel se otevře tlačítkem Bloky vpravo nahoře / v menu ☰
 - `src/PagesSidebar.tsx` – postranní panel: seznam stránek (přepnout, přejmenovat, smazat, nová) a šablony
 - `src/RadiusControl.tsx` – plovoucí posuvník „Zaoblení“ (dole uprostřed, když je vybraný obdélník nebo nástroj obdélník)
 - `src/botLibrary.ts` – výchozí položky knihovny: kartičky Claude, Grok, Bot
 - `src/storage.ts` – IndexedDB: seznam stránek (`skica-pages`), každá stránka zvlášť (`skica-page:<id>`: prvky,
-  obrázky, barva pozadí, scroll, zoom), šablony (`skica-templates`), knihovna (`skica-library`), zaoblení (`skica-radius`), připnuté nástroje (`skica-pinned-tools`), vlastní barva (`skica-custom-color`);
+  obrázky, barva pozadí, scroll, zoom), šablony (`skica-templates`), knihovna (`skica-library`), zaoblení (`skica-radius`), připnuté nástroje (`skica-pinned-tools`), vlastní barva (`skica-custom-color`), bloky (`skica-blocks`);
   zpoždění 500 ms; poškozená data → prázdné plátno; stará data z první verze se převedou na „Stránka 1“
 - `src/index.css` – plátno přes celou obrazovku
 - `vite.config.ts` – `base` = `/<název-repa>/`

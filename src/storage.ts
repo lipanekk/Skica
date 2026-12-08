@@ -305,3 +305,35 @@ export async function saveCustomColor(color: string) {
     console.error("Skica: uložení vlastní barvy selhalo.", err);
   }
 }
+
+const BLOCKS_KEY = "skica-blocks";
+
+/** Uložený blok: prvky (i obrázky), které jde znovu vložit. */
+export type Block = { id: string; name: string; elements: readonly ExcalidrawElement[]; files: BinaryFiles };
+
+export async function loadBlocks(): Promise<Block[]> {
+  try {
+    const raw = await get(BLOCKS_KEY);
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter((b) => isObject(b) && typeof b.id === "string" && typeof b.name === "string")
+      .map((b) => {
+        const { elements, files } = sanitizeScene(b);
+        return { id: b.id as string, name: b.name as string, elements, files };
+      });
+  } catch (err) {
+    console.error("Skica: bloky nejdou načíst.", err);
+    return [];
+  }
+}
+
+export async function saveBlocks(blocks: Block[]) {
+  try {
+    await set(
+      BLOCKS_KEY,
+      blocks.map((b) => ({ id: b.id, name: b.name, elements: b.elements, files: usedFiles(b.elements, b.files) })),
+    );
+  } catch (err) {
+    console.error("Skica: uložení bloků selhalo.", err);
+  }
+}

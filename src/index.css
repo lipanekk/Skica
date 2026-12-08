@@ -667,3 +667,88 @@ body,
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- Bloky ---------- */
+.skica-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.skica-blocks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+}
+
+.skica-block__preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 5.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--color-surface-high);
+  border-radius: 0.5rem;
+  background: var(--color-surface-lowest, #fff);
+  cursor: pointer;
+}
+
+.skica-block__preview:hover {
+  box-shadow: var(--skica-glow);
+}
+
+.skica-block__preview img {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.excalidraw.theme--dark .skica-block__preview img {
+  filter: var(--theme-filter);
+}
+
+/* Tlačítko „Uložit jako blok“ nad paletou, když je něco vybrané. */
+.skica-save-block {
+  position: absolute;
+  left: 50%;
+  bottom: 4.5rem;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.875rem;
+  border: none;
+  border-radius: 999px;
+  background: #fff;
+  color: #4c1fc0;
+  box-shadow: 0 0 0 1px rgba(123, 76, 233, 0.6), 0 0 14px rgba(123, 76, 233, 0.35);
+  font-family: system-ui, sans-serif;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.skica-save-block:hover {
+  box-shadow: 0 0 0 1px #7b4ce9, 0 0 18px rgba(123, 76, 233, 0.6);
+}
+
+.skica-save-block.is-dark {
+  background: #232329;
+  color: #c9b4ff;
+}
+
+.skica-save-block.is-raised {
+  bottom: 8rem;
+}
+
+@media (max-width: 730px) {
+  .skica-save-block {
+    bottom: 9rem;
+  }
+
+  .skica-save-block.is-raised {
+    bottom: 12.5rem;
+  }
+}
