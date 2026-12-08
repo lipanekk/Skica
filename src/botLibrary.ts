@@ -1,81 +1,105 @@
 import { convertToExcalidrawElements, FONT_FAMILY } from "@excalidraw/excalidraw";
-import type { LibraryItem } from "@excalidraw/excalidraw/types";
-import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
+import type { BinaryFiles } from "@excalidraw/excalidraw/types";
+import type { DataURL } from "@excalidraw/excalidraw/types";
+import type { FileId } from "@excalidraw/excalidraw/element/types";
 import type { ExcalidrawElementSkeleton } from "@excalidraw/excalidraw/data/transform";
+import type { Block } from "./storage";
+import claudeSvg from "./logos/claude.svg?raw";
+import grokSvg from "./logos/grok.svg?raw";
+import geminiSvg from "./logos/gemini.svg?raw";
+import githubSvg from "./logos/github.svg?raw";
+import obsidianSvg from "./logos/obsidian.svg?raw";
+import notebooklmSvg from "./logos/notebooklm.svg?raw";
+import mcpSvg from "./logos/mcp.svg?raw";
 
-export type BotStyle = {
+/** store = úložiště dat (kosodélník), tool = nástroj / AI (obdélník). */
+export type ServiceKind = "store" | "tool";
+
+export type Service = {
   id: string;
   name: string;
+  kind: ServiceKind;
   stroke: string;
   background: string;
-  accent: string;
+  logo: string;
 };
 
-export const BOTS: BotStyle[] = [
-  { id: "claude", name: "Claude", stroke: "#c15f3c", background: "#fbeee8", accent: "#d97757" },
-  { id: "grok", name: "Grok", stroke: "#1e1e1e", background: "#f1f3f5", accent: "#1e1e1e" },
-  { id: "bot", name: "Bot", stroke: "#4263eb", background: "#edf2ff", accent: "#5c7cfa" },
-  { id: "gemini", name: "Gemini", stroke: "#1a73e8", background: "#e8f0fe", accent: "#4285f4" },
-  { id: "notebooklm", name: "NotebookLM", stroke: "#3c4043", background: "#f1f3f4", accent: "#5f6368" },
-  { id: "obsidian", name: "Obsidian", stroke: "#6d28d9", background: "#f3e8ff", accent: "#8b5cf6" },
+export const SERVICES: Service[] = [
+  { id: "claude", name: "Claude", kind: "tool", stroke: "#c15f3c", background: "#fbeee8", logo: claudeSvg },
+  { id: "grok", name: "Grok", kind: "tool", stroke: "#1e1e1e", background: "#f1f3f5", logo: grokSvg },
+  { id: "gemini", name: "Gemini", kind: "tool", stroke: "#1a73e8", background: "#e8f0fe", logo: geminiSvg },
+  { id: "github", name: "GitHub", kind: "store", stroke: "#1e1e1e", background: "#f1f3f5", logo: githubSvg },
+  { id: "obsidian", name: "Obsidian", kind: "store", stroke: "#6d28d9", background: "#f3e8ff", logo: obsidianSvg },
+  { id: "notebooklm", name: "NotebookLM", kind: "store", stroke: "#1a73e8", background: "#e8f0fe", logo: notebooklmSvg },
 ];
 
 const flat = { roughness: 0, strokeWidth: 1, fillStyle: "solid" } as const;
 
-/** Prvky kartičky bota: obdélník, ikona robota, název a volitelně připsaný text pod ním. Vše je seskupené. */
-export function botCardElements(bot: BotStyle, note = ""): ExcalidrawElement[] {
-  const lines = note.trim() ? note.trim().split("\n").length : 0;
-  const height = lines > 0 ? Math.max(64, 44 + lines * 18 + 8) : 64;
-  // Delší připsaný text rozšíří kartičku (přibližně 7,5 px na znak při 14 px).
-  const longest = lines > 0 ? Math.max(...note.trim().split("\n").map((l) => l.length)) : 0;
-  const width = Math.max(200, Math.ceil(62 + longest * 7.5 + 16));
+const fileOf = (id: string, svg: string): BinaryFiles[string] => ({
+  id: id as FileId,
+  mimeType: "image/svg+xml",
+  dataURL: `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}` as DataURL,
+  created: 1,
+});
+
+/** Karta služby: obdélník (nástroj) nebo kosodélník (úložiště) se skutečným logem, názvem a volitelným textem. */
+export function serviceBlock(service: Service, note = ""): Block {
+  const noteLines = note.trim() ? note.trim().split("\n") : [];
+  const height = noteLines.length > 0 ? Math.max(64, 44 + noteLines.length * 18 + 8) : 64;
+  const longest = noteLines.length > 0 ? Math.max(...noteLines.map((l) => l.length)) : 0;
+  const skew = service.kind === "store" ? 20 : 0;
+  const logoX = 14 + skew;
+  const textX = logoX + 50;
+  const width = Math.max(200, Math.ceil(textX + Math.max(longest * 7.5, service.name.length * 11) + 16 + skew));
+  const fileId = `skica-logo-${service.id}`;
+
+  const shape: ExcalidrawElementSkeleton =
+    service.kind === "store"
+      ? {
+          type: "line",
+          x: 0,
+          y: 0,
+          points: [
+            [skew, 0],
+            [width, 0],
+            [width - skew, height],
+            [0, height],
+            [skew, 0],
+          ],
+          strokeColor: service.stroke,
+          backgroundColor: service.background,
+          ...flat,
+        }
+      : {
+          type: "rectangle",
+          x: 0,
+          y: 0,
+          width,
+          height,
+          strokeColor: service.stroke,
+          backgroundColor: service.background,
+          roundness: { type: 3 },
+          ...flat,
+        };
+
   const skeleton: ExcalidrawElementSkeleton[] = [
-    // karta
-    {
-      type: "rectangle",
-      x: 0,
-      y: 0,
-      width,
-      height,
-      strokeColor: bot.stroke,
-      backgroundColor: bot.background,
-      roundness: { type: 3 },
-      ...flat,
-    },
-    // anténa
-    { type: "line", x: 32, y: 14, points: [[0, 0], [0, 7]], strokeColor: bot.accent, ...flat },
-    { type: "ellipse", x: 29, y: 10, width: 6, height: 6, strokeColor: bot.accent, backgroundColor: bot.accent, ...flat },
-    // hlava
-    {
-      type: "rectangle",
-      x: 16,
-      y: 21,
-      width: 32,
-      height: 26,
-      strokeColor: bot.accent,
-      backgroundColor: bot.accent,
-      roundness: { type: 3 },
-      ...flat,
-    },
-    // oči
-    { type: "ellipse", x: 23, y: 29, width: 6, height: 6, strokeColor: "#ffffff", backgroundColor: "#ffffff", ...flat },
-    { type: "ellipse", x: 35, y: 29, width: 6, height: 6, strokeColor: "#ffffff", backgroundColor: "#ffffff", ...flat },
-    // název
+    shape,
+    { type: "image", fileId: fileId as FileId, x: logoX, y: (height - 40) / 2, width: 40, height: 40 },
     {
       type: "text",
-      x: 62,
-      y: lines > 0 ? 10 : 20,
-      text: bot.name,
+      x: textX,
+      y: noteLines.length > 0 ? 10 : 20,
+      text: service.name,
       fontSize: 20,
       fontFamily: FONT_FAMILY.Nunito,
       strokeColor: "#1e1e1e",
       roughness: 0,
     },
   ];
-  if (lines > 0) {
+  if (noteLines.length > 0) {
     skeleton.push({
       type: "text",
-      x: 62,
+      x: textX,
       y: 40,
       text: note.trim(),
       fontSize: 14,
@@ -84,27 +108,43 @@ export function botCardElements(bot: BotStyle, note = ""): ExcalidrawElement[] {
       roughness: 0,
     });
   }
-
-  const groupId = `skica-bot-group-${bot.id}`;
-  return convertToExcalidrawElements(skeleton).map((el) => ({
-    ...el,
-    groupIds: [groupId],
-  }));
+  const groupId = `skica-service-${service.id}`;
+  const elements = convertToExcalidrawElements(skeleton).map((el) => ({ ...el, groupIds: [groupId] }));
+  return { id: service.id, name: service.name, elements, files: { [fileId]: fileOf(fileId, service.logo) } };
 }
 
-/** Kartička bota jako položka knihovny. */
-function botCard(bot: BotStyle): LibraryItem {
-  const elements = botCardElements(bot);
-  return {
-    id: `skica-bot-${bot.id}`,
-    status: "unpublished",
-    created: Date.now(),
-    name: bot.name,
-    elements,
-  };
-}
-
-/** Výchozí položky knihovny (kartičky botů). */
-export function defaultLibraryItems(): LibraryItem[] {
-  return BOTS.map(botCard);
+/** Šipka „propojení přes MCP server“: šipka se štítkem MCP a logem MCP nad ní. */
+export function mcpBlock(): Block {
+  const fileId = "skica-logo-mcp";
+  const skeleton: ExcalidrawElementSkeleton[] = [
+    {
+      type: "arrow",
+      x: 0,
+      y: 40,
+      width: 160,
+      height: 0,
+      points: [
+        [0, 0],
+        [160, 0],
+      ],
+      strokeColor: "#1e1e1e",
+      roughness: 0,
+      strokeWidth: 2,
+      endArrowhead: "arrow",
+      startArrowhead: "arrow",
+    },
+    { type: "image", fileId: fileId as FileId, x: 58, y: 0, width: 28, height: 28 },
+    {
+      type: "text",
+      x: 92,
+      y: 3,
+      text: "MCP",
+      fontSize: 20,
+      fontFamily: FONT_FAMILY.Nunito,
+      strokeColor: "#1e1e1e",
+      roughness: 0,
+    },
+  ];
+  const elements = convertToExcalidrawElements(skeleton).map((el) => ({ ...el, groupIds: ["skica-mcp"] }));
+  return { id: "mcp", name: "MCP spojení", elements, files: { [fileId]: fileOf(fileId, mcpSvg) } };
 }

@@ -40,7 +40,7 @@ Dělej jen to, co je zadané. Nic navíc nepřidávej (funkce, knihovny, refakto
   s připsaným textem; přepínač „Řetězit za sebou“ vkládá bloky zleva doprava spojené šipkou, „Uložit systém jako velký blok“, Velké bloky, „Přidat velký blok“ → pomocná stránka s `returnTo` → „Přidat blok“ uloží a vrátí se)
 - `src/makers.ts` – rámy zařízení (px, na výšku/na šířku), typy tlačítek, hotové velké bloky (flowchart zleva doprava)
 - `src/RadiusControl.tsx` – posuvník „Zaoblení“ v panelu vlastností místo sekce „Hrany“ (obdélník, kosočtverec, obrázek; u čáry zůstává „Hrany“ = rovná/zakřivená)
-- `src/botLibrary.ts` – kartičky Claude, Grok, Bot, Gemini, NotebookLM, Obsidian (výchozí knihovna + bloky s ikonou)
+- `src/botLibrary.ts` + `src/logos/*.svg` – hotové bloky služeb se skutečnými logy: nástroje/AI (Claude, Grok, Gemini) = obdélník, úložiště dat (GitHub, Obsidian, NotebookLM) = kosodélník, plus šipka „MCP spojení“; používá je panel Bloky (sekce „Hotové“, sloučené s knihovnou Excalidraw, jejíž tlačítko je skryté) i Systemmaker
 - `src/storage.ts` – IndexedDB: projekty (`skica-projects`: id, název), seznam stránek (`skica-pages`, každá s `projectId`;
   stránky bez projektu → „Projekt 1“), každá stránka zvlášť (`skica-page:<id>`: prvky,
   obrázky, barva pozadí, scroll, zoom), šablony (`skica-templates`), knihovna (`skica-library`), zaoblení (`skica-radius`), připnuté nástroje (`skica-pinned-tools`), vlastní barva (`skica-custom-color`), bloky (`skica-blocks`), velké bloky (`skica-big-blocks`); stránka bez `type` = whiteboard;

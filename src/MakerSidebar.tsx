@@ -3,7 +3,7 @@ import { Sidebar } from "@excalidraw/excalidraw";
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { BinaryFiles } from "@excalidraw/excalidraw/types";
 import { BlockItem } from "./BlocksSidebar";
-import { BOTS, botCardElements } from "./botLibrary";
+import { mcpBlock, SERVICES, serviceBlock } from "./botLibrary";
 import {
   BUTTON_KINDS,
   buttonElements,
@@ -115,10 +115,7 @@ function SystemmakerPanel(props: SystemProps) {
   const [note, setNote] = useState("");
   const [chain, setChain] = useState(false);
   // Náhledy kartiček bez textu; text se připíše až při vložení.
-  const botBlocks = useMemo<Block[]>(
-    () => BOTS.map((b) => ({ id: b.id, name: b.name, elements: botCardElements(b), files: {} })),
-    [],
-  );
+  const botBlocks = useMemo<Block[]>(() => [...SERVICES.map((s) => serviceBlock(s)), mcpBlock()], []);
   const builtins = useMemo(builtinBigBlocks, []);
 
   return (
@@ -154,8 +151,9 @@ function SystemmakerPanel(props: SystemProps) {
             key={b.id}
             block={b}
             onInsert={() => {
-              const bot = BOTS.find((x) => x.id === b.id);
-              if (bot) (chain ? props.onChain : props.onInsert)(botCardElements(bot, note));
+              const service = SERVICES.find((x) => x.id === b.id);
+              const block = service ? serviceBlock(service, note) : b;
+              (chain && service ? props.onChain : props.onInsert)(block.elements, block.files);
             }}
           />
         ))}

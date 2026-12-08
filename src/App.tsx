@@ -49,7 +49,6 @@ import {
   type SceneData,
   type Template,
 } from "./storage";
-import { defaultLibraryItems } from "./botLibrary";
 import { PAGES_SIDEBAR, PagesSidebar } from "./PagesSidebar";
 import { ShapeExtras, type ExtrasTarget } from "./ShapeExtras";
 import { TextControls, type TextTarget } from "./TextControls";
@@ -329,7 +328,7 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
           currentItemRoundness: radius > 0 ? "round" : "sharp",
         },
         files: scene.files,
-        libraryItems: library ?? defaultLibraryItems(),
+        libraryItems: library ?? [],
       };
     },
     [pageId],
@@ -667,18 +666,19 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
   };
 
   /** Blok za sebou: vloží ho vpravo od posledního bloku řetězu a spojí šipkou. První blok jde doprostřed. */
-  const chainElements = (elements: readonly ExcalidrawElement[]) => {
+  const chainElements = (elements: readonly ExcalidrawElement[], files: BinaryFiles = {}) => {
     if (!api || elements.length === 0) return;
+    api.addFiles(Object.values(files));
     const all = api.getSceneElementsIncludingDeleted();
     const mainOf = (els: readonly ExcalidrawElement[]) =>
       els
-        .filter((e) => e.type !== "text" && e.type !== "arrow" && e.type !== "line")
+        .filter((e) => e.type !== "text" && e.type !== "arrow" && e.type !== "image")
         .reduce<ExcalidrawElement | null>((m, e) => (!m || e.width * e.height > m.width * m.height ? e : m), null);
     const last = all.find((e) => e.id === chainLastRef.current && !e.isDeleted);
     const srcMain = mainOf(elements);
     if (!last || !srcMain) {
       const before = new Set(all.map((e) => e.id));
-      insertElements(elements);
+      insertElements(elements, files);
       const added = api.getSceneElementsIncludingDeleted().filter((e) => !before.has(e.id));
       chainIdsRef.current = new Set(added.map((e) => e.id));
       chainLastRef.current = mainOf(added)?.id ?? null;
@@ -705,13 +705,15 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
         strokeWidth: 1,
       },
     ]);
+    // Šipka se naváže jen na tvary, na které Excalidraw umí vázat (kosodélník je čára, tam jen leží u hrany).
+    const bindable = (el: ExcalidrawElement) => ["rectangle", "diamond", "ellipse"].includes(el.type);
     const arrow = {
       ...arrowEl,
-      startBinding: { elementId: last.id, focus: 0, gap: 1 },
-      endBinding: { elementId: newMain.id, focus: 0, gap: 1 },
+      startBinding: bindable(last) ? { elementId: last.id, focus: 0, gap: 1 } : null,
+      endBinding: bindable(newMain) ? { elementId: newMain.id, focus: 0, gap: 1 } : null,
     } as unknown as ExcalidrawElement;
     const bind = (el: ExcalidrawElement): ExcalidrawElement =>
-      el.id === last.id || el.id === newMain.id
+      (el.id === last.id && bindable(last)) || (el.id === newMain.id && bindable(newMain))
         ? ({ ...el, boundElements: [...(el.boundElements ?? []), { id: arrow.id, type: "arrow" }] } as ExcalidrawElement)
         : el;
     const added = [...copies.map(bind), arrow];
@@ -924,6 +926,7 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
           canSave={hasSelection}
           onSave={handleSaveBlock}
           onInsert={handleInsertBlock}
+          onInsertBuiltin={insertElements}
           onRename={(id, name) => updateBlocks(blocks.map((b) => (b.id === id ? { ...b, name } : b)))}
           onDelete={handleDeleteBlock}
         />
