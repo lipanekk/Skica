@@ -506,3 +506,164 @@ body,
 .skica-colors.is-dark .skica-colors__swatch:first-child.is-active {
   box-shadow: 0 0 0 2px #e3e3e8, 0 0 12px rgba(255, 255, 255, 0.5);
 }
+
+/* ---------- Vlastní barva (výběr barvy) ---------- */
+/* Duhový kroužek kolem vlastní barvy. */
+.skica-colors__custom {
+  position: relative;
+  border: none;
+  background:
+    radial-gradient(circle, var(--swatch) 0 48%, transparent 52%),
+    conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
+}
+
+.skica-colors__custom.is-active {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--swatch), 0 0 12px var(--swatch);
+}
+
+.skica-colors.is-dark .skica-colors__custom.is-active {
+  box-shadow: 0 0 0 2px #232329, 0 0 0 4px var(--swatch), 0 0 12px var(--swatch);
+}
+
+.skica-colors__popover {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 0.75rem);
+  z-index: 20;
+}
+
+.skica-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 15rem;
+  padding: 0.875rem;
+  border-radius: 0.75rem;
+  background: #fff;
+  color: #1b1b1f;
+  box-shadow: 0 0 0 1px rgba(123, 76, 233, 0.45), 0 0 18px rgba(123, 76, 233, 0.3), 0 6px 20px rgba(0, 0, 0, 0.1);
+  font-family: system-ui, sans-serif;
+}
+
+.skica-colors.is-dark .skica-picker {
+  background: #232329;
+  color: #e3e3e8;
+}
+
+.skica-picker__area {
+  position: relative;
+  height: 9rem;
+  border-radius: 0.5rem;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.skica-picker__thumb,
+.skica-picker__knob {
+  position: absolute;
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 1px 4px rgba(0, 0, 0, 0.3);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.skica-picker__knob {
+  top: 50%;
+}
+
+.skica-picker__row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.skica-picker__dropper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: none;
+  border-radius: 0.5rem;
+  background: rgba(123, 76, 233, 0.1);
+  color: inherit;
+  cursor: pointer;
+}
+
+.skica-picker__dropper:hover {
+  box-shadow: 0 0 0 1px #7b4ce9, 0 0 10px rgba(123, 76, 233, 0.5);
+}
+
+.skica-picker__sliders {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.skica-picker__slider {
+  position: relative;
+  height: 0.75rem;
+  border-radius: 999px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+/* Šachovnice pod průhlednou barvou. */
+.skica-picker__grid {
+  background-color: #fff;
+  background-image: repeating-conic-gradient(#d4d4d8 0 25%, transparent 0 50%);
+  background-size: 8px 8px;
+}
+
+.skica-picker__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.skica-picker__control {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem 0.25rem 0.25rem;
+  border: 1px solid rgba(123, 76, 233, 0.35);
+  border-radius: 0.5rem;
+}
+
+.skica-picker__control:focus-within {
+  border-color: #7b4ce9;
+  box-shadow: 0 0 8px rgba(123, 76, 233, 0.45);
+}
+
+.skica-picker__preview {
+  position: relative;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.skica-picker__preview > span {
+  position: absolute;
+  inset: 0;
+  background: var(--c);
+}
+
+.skica-picker__input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.25rem 0;
+  border: none;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}

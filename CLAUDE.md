@@ -20,12 +20,13 @@ Dělej jen to, co je zadané. Nic navíc nepřidávej (funkce, knihovny, refakto
   pozadí stránky se drží mimo Excalidraw), neon vzhled ovládání (fialová #7B4CE9)
 - `src/ToolsGroup.tsx` – tlačítko „Tvary“ v liště místo 6 tlačítek (obdélník … tužka); nástroj jde z nabídky
   přetáhnout do lišty (připnout) a z lišty ven (odepnout)
-- `src/ColorBar.tsx` + `src/palette.ts` – paleta 7 barev pro kreslení (dole uprostřed)
+- `src/ColorBar.tsx` + `src/palette.ts` – paleta 7 barev pro kreslení (dole uprostřed) + duhové kolečko vlastní barvy
+- `src/ColorPicker.tsx` – výběr barvy bez knihoven: plocha sytost/jas, odstín, průhlednost, kapátko, hex pole
 - `src/PagesSidebar.tsx` – postranní panel: seznam stránek (přepnout, přejmenovat, smazat, nová) a šablony
 - `src/RadiusControl.tsx` – plovoucí posuvník „Zaoblení“ (dole uprostřed, když je vybraný obdélník nebo nástroj obdélník)
 - `src/botLibrary.ts` – výchozí položky knihovny: kartičky Claude, Grok, Bot
 - `src/storage.ts` – IndexedDB: seznam stránek (`skica-pages`), každá stránka zvlášť (`skica-page:<id>`: prvky,
-  obrázky, barva pozadí, scroll, zoom), šablony (`skica-templates`), knihovna (`skica-library`), zaoblení (`skica-radius`), připnuté nástroje (`skica-pinned-tools`);
+  obrázky, barva pozadí, scroll, zoom), šablony (`skica-templates`), knihovna (`skica-library`), zaoblení (`skica-radius`), připnuté nástroje (`skica-pinned-tools`), vlastní barva (`skica-custom-color`);
   zpoždění 500 ms; poškozená data → prázdné plátno; stará data z první verze se převedou na „Stránka 1“
 - `src/index.css` – plátno přes celou obrazovku
 - `vite.config.ts` – `base` = `/<název-repa>/`

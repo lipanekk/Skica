@@ -284,3 +284,24 @@ export async function savePinned(tools: string[]) {
     console.error("Skica: uložení připnutých nástrojů selhalo.", err);
   }
 }
+
+const CUSTOM_COLOR_KEY = "skica-custom-color";
+export const DEFAULT_CUSTOM_COLOR = "#eb5e41";
+
+/** Poslední vlastní barva z výběru barvy. */
+export async function loadCustomColor(): Promise<string> {
+  try {
+    const raw = await get(CUSTOM_COLOR_KEY);
+    return typeof raw === "string" && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(raw) ? raw : DEFAULT_CUSTOM_COLOR;
+  } catch {
+    return DEFAULT_CUSTOM_COLOR;
+  }
+}
+
+export async function saveCustomColor(color: string) {
+  try {
+    await set(CUSTOM_COLOR_KEY, color);
+  } catch (err) {
+    console.error("Skica: uložení vlastní barvy selhalo.", err);
+  }
+}
