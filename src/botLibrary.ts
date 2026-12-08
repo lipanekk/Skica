@@ -10,7 +10,6 @@ import geminiSvg from "./logos/gemini.svg?raw";
 import githubSvg from "./logos/github.svg?raw";
 import obsidianSvg from "./logos/obsidian.svg?raw";
 import notebooklmSvg from "./logos/notebooklm.svg?raw";
-import mcpSvg from "./logos/mcp.svg?raw";
 
 /** store = úložiště dat (kosodélník), tool = nástroj / AI (obdélník). */
 export type ServiceKind = "store" | "tool";
@@ -113,14 +112,13 @@ export function serviceBlock(service: Service, note = ""): Block {
   return { id: service.id, name: service.name, elements, files: { [fileId]: fileOf(fileId, service.logo) } };
 }
 
-/** Šipka „propojení přes MCP server“: šipka se štítkem MCP a logem MCP nad ní. */
+/** Šipka „propojení přes MCP server“: obyčejná šipka (jde napojit na tvary, mění se jí šipky/styl) se štítkem MCP. */
 export function mcpBlock(): Block {
-  const fileId = "skica-logo-mcp";
   const skeleton: ExcalidrawElementSkeleton[] = [
     {
       type: "arrow",
       x: 0,
-      y: 40,
+      y: 0,
       width: 160,
       height: 0,
       points: [
@@ -130,21 +128,8 @@ export function mcpBlock(): Block {
       strokeColor: "#1e1e1e",
       roughness: 0,
       strokeWidth: 2,
-      endArrowhead: "arrow",
-      startArrowhead: "arrow",
-    },
-    { type: "image", fileId: fileId as FileId, x: 58, y: 0, width: 28, height: 28 },
-    {
-      type: "text",
-      x: 92,
-      y: 3,
-      text: "MCP",
-      fontSize: 20,
-      fontFamily: FONT_FAMILY.Nunito,
-      strokeColor: "#1e1e1e",
-      roughness: 0,
+      label: { text: "MCP", fontSize: 20, fontFamily: FONT_FAMILY.Nunito, strokeColor: "#1e1e1e" },
     },
   ];
-  const elements = convertToExcalidrawElements(skeleton).map((el) => ({ ...el, groupIds: ["skica-mcp"] }));
-  return { id: "mcp", name: "MCP spojení", elements, files: { [fileId]: fileOf(fileId, mcpSvg) } };
+  return { id: "mcp", name: "MCP spojení", elements: convertToExcalidrawElements(skeleton), files: {} };
 }
