@@ -1,0 +1,25 @@
+# Skica – pokyny pro Claude
+
+## Pravidlo
+Dělej jen to, co je zadané. Nic navíc nepřidávej (funkce, knihovny, refaktoring).
+
+## Technologie
+- Vite + React + TypeScript, npm
+- @excalidraw/excalidraw (stabilní verze, ne `next`) – řiď se typy v `node_modules/@excalidraw/excalidraw/dist/types`
+- idb-keyval – ukládání do IndexedDB
+- Žádné další UI/stav/routing knihovny
+
+## Struktura
+- `index.html` – vstup, titulek „Skica“
+- `src/main.tsx` – start Reactu, import CSS Excalidraw
+- `src/App.tsx` – komponenta `<Excalidraw>` (jazyk cs-CZ, načtení + autosave)
+- `src/storage.ts` – načítání/ukládání do IndexedDB (prvky, obrázky, barva pozadí, scroll, zoom; zpoždění 500 ms; poškozená data → prázdné plátno)
+- `src/index.css` – plátno přes celou obrazovku
+- `vite.config.ts` – `base` = `/<název-repa>/`
+- `.github/workflows/deploy.yml` – build a nasazení na GitHub Pages po pushi do `main`
+
+## Příkazy
+- `npm install` – instalace
+- `npm run dev` – vývojový server
+- `npm run build` – typová kontrola + produkční build do `dist/`
+- `npm run preview` – náhled buildu
