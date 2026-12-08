@@ -19,6 +19,9 @@ import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import {
   createSaver,
   deletePage,
+  loadWorkspace,
+  saveProjects,
+  type Project,
   emptyScene,
   loadIndex,
   loadLibrary,
@@ -52,6 +55,7 @@ import { TextControls, type TextTarget } from "./TextControls";
 import { BLOCKS_SIDEBAR, BlocksSidebar, cloneBlockElements } from "./BlocksSidebar";
 import { MAKER_SIDEBAR, MAKER_TITLES, MakerSidebar } from "./MakerSidebar";
 import { RadiusControl } from "./RadiusControl";
+import { ProjectScreen, ProjectsScreen } from "./ProjectsScreen";
 import { ColorBar, type ColorKind } from "./ColorBar";
 import { isShapeTool, ToolsGroup, type ShapeTool } from "./ToolsGroup";
 
@@ -103,7 +107,128 @@ const PagesIcon = () => (
   </svg>
 );
 
+const BackIcon = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M15 18l-6-6 6-6" />
+  </svg>
+);
+
+/** Obrazovka: seznam projektů → projekt (sešity) → plátno sešitu. */
+type Screen =
+  | { kind: "projects" }
+  | { kind: "project"; projectId: string }
+  | { kind: "canvas"; projectId: string; pageId: string };
+
 export default function App() {
+  const [screen, setScreen] = useState<Screen>({ kind: "projects" });
+  const [projects, setProjects] = useState<Project[] | null>(null);
+  const [index, setIndex] = useState<PagesIndex | null>(null);
+  const onCanvas = screen.kind === "canvas";
+
+  // Seznamy se načtou po startu a po návratu z plátna (plátno si stránky ukládá samo).
+  useEffect(() => {
+    if (onCanvas) return;
+    let cancelled = false;
+    void loadWorkspace().then((ws) => {
+      if (cancelled) return;
+      setProjects(ws.projects);
+      setIndex(ws.index);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [onCanvas]);
+
+  const updateProjects = (next: Project[]) => {
+    setProjects(next);
+    void saveProjects(next);
+  };
+
+  const updateIndex = (next: PagesIndex) => {
+    setIndex(next);
+    void saveIndex(next);
+  };
+
+  if (screen.kind === "canvas") {
+    return (
+      <Canvas
+        key={screen.projectId}
+        projectId={screen.projectId}
+        pageId={screen.pageId}
+        onBack={() => setScreen({ kind: "project", projectId: screen.projectId })}
+      />
+    );
+  }
+
+  if (!projects || !index) return <div className="skica-home" />;
+
+  if (screen.kind === "project") {
+    const project = projects.find((p) => p.id === screen.projectId);
+    if (!project) {
+      setScreen({ kind: "projects" });
+      return null;
+    }
+    const pages = index.pages.filter((p) => p.projectId === project.id);
+    return (
+      <ProjectScreen
+        project={project}
+        pages={pages}
+        onBack={() => setScreen({ kind: "projects" })}
+        onOpen={(id) => setScreen({ kind: "canvas", projectId: project.id, pageId: id })}
+        onCreate={async (type) => {
+          const id = newId();
+          await writePage(id, emptyScene());
+          updateIndex({
+            ...index,
+            pages: [...index.pages, { id, name: `Sešit ${pages.length + 1}`, type, projectId: project.id }],
+          });
+        }}
+        onRename={(id, name) =>
+          updateIndex({ ...index, pages: index.pages.map((p) => (p.id === id ? { ...p, name } : p)) })
+        }
+        onDelete={(id) => {
+          const page = pages.find((p) => p.id === id);
+          if (!window.confirm(`Opravdu smazat sešit „${page?.name}“?`)) return;
+          const rest = index.pages.filter((p) => p.id !== id);
+          updateIndex({ pages: rest, activeId: index.activeId === id ? (rest[0]?.id ?? "") : index.activeId });
+          void deletePage(id);
+        }}
+      />
+    );
+  }
+
+  return (
+    <ProjectsScreen
+      projects={projects}
+      pages={index.pages}
+      onOpen={(id) => setScreen({ kind: "project", projectId: id })}
+      onCreate={() => updateProjects([...projects, { id: newId(), name: `Projekt ${projects.length + 1}` }])}
+      onRename={(id, name) => updateProjects(projects.map((p) => (p.id === id ? { ...p, name } : p)))}
+      onDelete={(id) => {
+        const project = projects.find((p) => p.id === id);
+        const doomed = index.pages.filter((p) => p.projectId === id);
+        const msg =
+          doomed.length > 0
+            ? `Opravdu smazat projekt „${project?.name}“ i se sešity (${doomed.length})?`
+            : `Opravdu smazat projekt „${project?.name}“?`;
+        if (!window.confirm(msg)) return;
+        const rest = index.pages.filter((p) => p.projectId !== id);
+        // Nejdřív seznam stránek (bez projektu by se sešity jinak přiřadily jinam), pak projekt a obsah.
+        updateIndex({
+          pages: rest,
+          activeId: rest.some((p) => p.id === index.activeId) ? index.activeId : (rest[0]?.id ?? ""),
+        });
+        updateProjects(projects.filter((p) => p.id !== id));
+        for (const p of doomed) void deletePage(p.id);
+      }}
+    />
+  );
+}
+
+type CanvasProps = { projectId: string; pageId: string; onBack: () => void };
+
+/** Plátno sešitu (Excalidraw); postranní panel stránek ukazuje jen sešity daného projektu. */
+function Canvas({ projectId, pageId, onBack }: CanvasProps) {
   const saver = useMemo(() => createSaver(500), []);
   const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
   const [index, setIndex] = useState<PagesIndex | null>(null);
@@ -174,6 +299,10 @@ export default function App() {
         loadRadius(),
       ]);
       radiusRef.current = radius;
+      if (idx.pages.some((p) => p.id === pageId)) {
+        idx.activeId = pageId;
+        void saveIndex(idx);
+      }
       const scene = await loadPage(idx.activeId);
       bgRef.current = scene.appState.viewBackgroundColor;
       indexRef.current = idx;
@@ -192,7 +321,7 @@ export default function App() {
         libraryItems: library ?? defaultLibraryItems(),
       };
     },
-    [],
+    [pageId],
   );
 
   /** Zobrazí scénu v editoru (po přepnutí stránky). */
@@ -241,15 +370,18 @@ export default function App() {
       if (!idx) return;
       const id = newId();
       await writePage(id, scene);
-      await switchTo(id, { ...idx, pages: [...idx.pages, { id, name, type, ...(returnTo ? { returnTo } : {}) }] });
+      await switchTo(id, { ...idx, pages: [...idx.pages, { id, name, type, projectId, ...(returnTo ? { returnTo } : {}) }] });
       // Nová stránka appmaker / systemmaker rovnou ukáže svůj panel.
       if (type !== "whiteboard") api?.toggleSidebar({ name: MAKER_SIDEBAR, force: true });
     },
-    [api, switchTo],
+    [api, switchTo, projectId],
   );
 
+  /** Sešity tohoto projektu. */
+  const projectPagesOf = (idx: PagesIndex) => idx.pages.filter((p) => p.projectId === projectId);
+
   const handleAdd = (type: PageType) => {
-    const count = indexRef.current?.pages.length ?? 0;
+    const count = indexRef.current ? projectPagesOf(indexRef.current).length : 0;
     void addPage(`Stránka ${count + 1}`, emptyScene(), type);
   };
 
@@ -261,13 +393,16 @@ export default function App() {
 
   const handleDelete = async (id: string) => {
     const idx = indexRef.current;
-    if (!idx || idx.pages.length <= 1) return;
+    if (!idx) return;
+    const own = projectPagesOf(idx);
+    if (own.length <= 1) return;
     const page = idx.pages.find((p) => p.id === id);
     if (!window.confirm(`Opravdu smazat stránku „${page?.name}“?`)) return;
     const pages = idx.pages.filter((p) => p.id !== id);
     if (id === idx.activeId) {
-      const pos = idx.pages.findIndex((p) => p.id === id);
-      const nextActive = pages[Math.min(pos, pages.length - 1)].id;
+      const ownRest = own.filter((p) => p.id !== id);
+      const pos = own.findIndex((p) => p.id === id);
+      const nextActive = ownRest[Math.min(pos, ownRest.length - 1)].id;
       await saver.flush();
       // Smazanou stránku už neukládat.
       activeIdRef.current = null;
@@ -476,6 +611,10 @@ export default function App() {
   const openMaker = () => api?.toggleSidebar({ name: MAKER_SIDEBAR });
   const openPages = () => api?.toggleSidebar({ name: PAGES_SIDEBAR });
   const openBlocks = () => api?.toggleSidebar({ name: BLOCKS_SIDEBAR });
+  const goBack = async () => {
+    await saver.flush();
+    onBack();
+  };
 
   const updateBlocks = (next: Block[]) => {
     setBlocks(next);
@@ -552,7 +691,7 @@ export default function App() {
     updateBigBlocks([...bigBlocks, { id: newId(), name: name.trim(), elements: grouped, files: api.getFiles() }]);
 
     const pages = idx.pages.filter((p) => p.id !== builderId);
-    const back = pages.some((p) => p.id === builder.returnTo) ? builder.returnTo : pages[0]?.id;
+    const back = pages.some((p) => p.id === builder.returnTo) ? builder.returnTo : projectPagesOf({ ...idx, pages })[0]?.id;
     if (!back) return;
     await saver.flush();
     // Pomocnou stránku už neukládat.
@@ -592,6 +731,10 @@ export default function App() {
           const isDark = appState.theme === THEME.DARK;
           return (
             <div className="skica-top-right">
+              <button type="button" className="skica-pages-button" title="Zpět do projektu" onClick={() => void goBack()}>
+                <BackIcon />
+                <span className="skica-pages-button__name">Zpět</span>
+              </button>
               <button type="button" className="skica-pages-button" title="Stránky a šablony" onClick={openPages}>
                 <PagesIcon />
                 <span className="skica-pages-button__name">{activeName}</span>
@@ -631,6 +774,9 @@ export default function App() {
         }}
       >
         <MainMenu>
+          <MainMenu.Item icon={<BackIcon />} onSelect={() => void goBack()}>
+            Zpět do projektu
+          </MainMenu.Item>
           <MainMenu.Item icon={<PagesIcon />} onSelect={openPages}>
             Stránky a šablony
           </MainMenu.Item>
@@ -657,7 +803,7 @@ export default function App() {
 
         {index && (
           <PagesSidebar
-            pages={index.pages}
+            pages={projectPagesOf(index)}
             activeId={index.activeId}
             templates={templates}
             onSelect={(id) => void switchTo(id)}

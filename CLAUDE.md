@@ -12,7 +12,8 @@ Dělej jen to, co je zadané. Nic navíc nepřidávej (funkce, knihovny, refakto
 ## Struktura
 - `index.html` – vstup, titulek „Skica“
 - `src/main.tsx` – start Reactu, import CSS Excalidraw
-- `src/App.tsx` – komponenta `<Excalidraw>`: jazyk cs-CZ, načtení + autosave, přepínání stránek, šablony,
+- `src/App.tsx` – `App` přepíná obrazovky stavem (Projekty → Projekt → plátno sešitu); `Canvas` = komponenta `<Excalidraw>`
+  (tlačítko „Zpět“ do projektu vpravo nahoře / v menu ☰): jazyk cs-CZ, načtení + autosave, přepínání stránek, šablony,
   čistý styl nových tvarů (roughness 0, písmo Nunito), zaoblení obdélníků (posuvník, výchozí 16 px),
   po nakreslení obdélníku / kosočtverce / elipsy rovnou psaní textu,
   vpravo nahoře tlačítko stránek a tmavého režimu (jen PC; na mobilu v menu ☰),
@@ -30,7 +31,9 @@ Dělej jen to, co je zadané. Nic navíc nepřidávej (funkce, knihovny, refakto
   a velikost v px + tlačítka S 16 / M 20 / L 28; funguje i během psaní textu
 - `src/BlocksSidebar.tsx` – panel Bloky: uložit výběr jako blok (i s obrázky), vložit kopii doprostřed obrazovky, přejmenovat, smazat;
   tlačítko „Uložit jako blok“ dole uprostřed, když je něco vybrané; panel se otevře tlačítkem Bloky vpravo nahoře / v menu ☰
-- `src/PagesSidebar.tsx` – postranní panel: seznam stránek (přepnout, přejmenovat, smazat, nová + výběr druhu) a šablony
+- `src/ProjectsScreen.tsx` – úvodní obrazovka: projekty (vytvořit, přejmenovat, smazat, otevřít) a sešity projektu
+  (nový sešit = výběr druhu); sešit = stránka
+- `src/PagesSidebar.tsx` – postranní panel: seznam stránek (jen sešity aktuálního projektu) (přepnout, přejmenovat, smazat, nová + výběr druhu) a šablony
 - Druh stránky (`type`): whiteboard (bez panelu), appmaker, systemmaker – liší se jen speciálním panelem vpravo
   (tlačítko vpravo nahoře / v menu ☰)
 - `src/MakerSidebar.tsx` – speciální panel: appmaker (Velikost rámu, Tlačítka + Stín), systemmaker (Bloky s ikonou
@@ -38,7 +41,8 @@ Dělej jen to, co je zadané. Nic navíc nepřidávej (funkce, knihovny, refakto
 - `src/makers.ts` – rámy zařízení (px, na výšku/na šířku), typy tlačítek, hotové velké bloky (flowchart zleva doprava)
 - `src/RadiusControl.tsx` – posuvník „Zaoblení“ v panelu vlastností místo sekce „Hrany“ (obdélník, kosočtverec, obrázek; u čáry zůstává „Hrany“ = rovná/zakřivená)
 - `src/botLibrary.ts` – kartičky Claude, Grok, Bot, Gemini, NotebookLM, Obsidian (výchozí knihovna + bloky s ikonou)
-- `src/storage.ts` – IndexedDB: seznam stránek (`skica-pages`), každá stránka zvlášť (`skica-page:<id>`: prvky,
+- `src/storage.ts` – IndexedDB: projekty (`skica-projects`: id, název), seznam stránek (`skica-pages`, každá s `projectId`;
+  stránky bez projektu → „Projekt 1“), každá stránka zvlášť (`skica-page:<id>`: prvky,
   obrázky, barva pozadí, scroll, zoom), šablony (`skica-templates`), knihovna (`skica-library`), zaoblení (`skica-radius`), připnuté nástroje (`skica-pinned-tools`), vlastní barva (`skica-custom-color`), bloky (`skica-blocks`), velké bloky (`skica-big-blocks`); stránka bez `type` = whiteboard;
   zpoždění 500 ms; poškozená data → prázdné plátno; stará data z první verze se převedou na „Stránka 1“
 - `src/index.css` – plátno přes celou obrazovku
