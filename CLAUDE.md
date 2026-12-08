@@ -15,12 +15,17 @@ Dělej jen to, co je zadané. Nic navíc nepřidávej (funkce, knihovny, refakto
 - `src/App.tsx` – komponenta `<Excalidraw>`: jazyk cs-CZ, načtení + autosave, přepínání stránek, šablony,
   čistý styl nových tvarů (roughness 0, písmo Nunito), zaoblení obdélníků (posuvník, výchozí 16 px),
   po nakreslení obdélníku / kosočtverce / elipsy rovnou psaní textu,
-  vpravo nahoře tlačítko stránek a tmavého režimu (jen PC; na mobilu v menu ☰)
+  vpravo nahoře tlačítko stránek a tmavého režimu (jen PC; na mobilu v menu ☰),
+  tečkované pozadí (vrstva `.skica-dots` pod průhledným plátnem, posouvá se se scrollem/zoomem; skutečná barva
+  pozadí stránky se drží mimo Excalidraw), neon vzhled ovládání (fialová #7B4CE9)
+- `src/ToolsGroup.tsx` – tlačítko „Tvary“ v liště místo 6 tlačítek (obdélník … tužka); nástroj jde z nabídky
+  přetáhnout do lišty (připnout) a z lišty ven (odepnout)
+- `src/ColorBar.tsx` + `src/palette.ts` – paleta 7 barev pro kreslení (dole uprostřed)
 - `src/PagesSidebar.tsx` – postranní panel: seznam stránek (přepnout, přejmenovat, smazat, nová) a šablony
 - `src/RadiusControl.tsx` – plovoucí posuvník „Zaoblení“ (dole uprostřed, když je vybraný obdélník nebo nástroj obdélník)
 - `src/botLibrary.ts` – výchozí položky knihovny: kartičky Claude, Grok, Bot
 - `src/storage.ts` – IndexedDB: seznam stránek (`skica-pages`), každá stránka zvlášť (`skica-page:<id>`: prvky,
-  obrázky, barva pozadí, scroll, zoom), šablony (`skica-templates`), knihovna (`skica-library`), zaoblení (`skica-radius`);
+  obrázky, barva pozadí, scroll, zoom), šablony (`skica-templates`), knihovna (`skica-library`), zaoblení (`skica-radius`), připnuté nástroje (`skica-pinned-tools`);
   zpoždění 500 ms; poškozená data → prázdné plátno; stará data z první verze se převedou na „Stránka 1“
 - `src/index.css` – plátno přes celou obrazovku
 - `vite.config.ts` – `base` = `/<název-repa>/`
