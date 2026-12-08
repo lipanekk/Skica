@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CaptureUpdateAction, FONT_FAMILY, newElementWith, restoreElements } from "@excalidraw/excalidraw";
 import type { AppState, ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
@@ -69,14 +69,17 @@ function placeBoundText(text: ExcalidrawTextElement, container: ExcalidrawElemen
 /** Změní písmo / velikost vybraných textů (i textů ve vybraných tvarech) a výchozí hodnoty pro nový text. */
 function applyTextStyle(api: ExcalidrawImperativeAPI, patch: { fontFamily?: number; fontSize?: number }) {
   const all = api.getSceneElementsIncludingDeleted();
-  const selected = api.getAppState().selectedElementIds;
+  const st = api.getAppState();
+  const selected = st.selectedElementIds;
+  // Při psaní textu je vybrané prázdné – mění se právě psaný text.
+  const editingId = st.editingTextElement?.id;
   const byId = new Map(all.map((el) => [el.id, el]));
   const updated = new Map<string, ExcalidrawElement>();
 
   for (const el of all) {
     if (el.isDeleted || el.type !== "text") continue;
     const container = el.containerId ? byId.get(el.containerId) : undefined;
-    if (!selected[el.id] && !(container && selected[container.id])) continue;
+    if (!selected[el.id] && el.id !== editingId && !(container && selected[container.id])) continue;
     const changed = { ...el, ...patch } as ExcalidrawTextElement;
     // Přepočítat rozměry textu (zalomení v tvaru) pro nové písmo / velikost.
     const restored = restoreElements(container ? [container, changed] : [changed], null, {
@@ -123,6 +126,7 @@ export function TextControls({ api, target }: Props) {
   });
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // Umístit na místo (skryté) sekce Písmo v panelu vlastností.
   useEffect(() => {
@@ -203,9 +207,23 @@ export function TextControls({ api, target }: Props) {
               type="number"
               min={MIN_SIZE}
               max={MAX_SIZE}
+              ref={inputRef}
               value={draft}
               aria-label="Velikost písma v px"
-              onChange={(e) => setDraft(e.target.value)}
+              onPointerDown={() => {
+                // Při psaní textu Excalidraw po kliknutí sem psaní ukončí a vezme si fokus – vrátit ho do pole.
+                if (!api.getAppState().editingTextElement) return;
+                setTimeout(() => {
+                  inputRef.current?.focus();
+                  inputRef.current?.select();
+                }, 50);
+              }}
+              onChange={(e) => {
+                setDraft(e.target.value);
+                // Změnit hned, jakmile je číslo platné.
+                const n = Math.round(Number(e.target.value));
+                if (e.target.value && n >= MIN_SIZE && n <= MAX_SIZE) applyTextStyle(api, { fontSize: n });
+              }}
               onBlur={commitSize}
               onKeyDown={(e) => e.key === "Enter" && commitSize()}
             />

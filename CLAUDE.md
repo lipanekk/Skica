@@ -17,19 +17,21 @@ Dělej jen to, co je zadané. Nic navíc nepřidávej (funkce, knihovny, refakto
   po nakreslení obdélníku / kosočtverce / elipsy rovnou psaní textu,
   vpravo nahoře tlačítko stránek a tmavého režimu (jen PC; na mobilu v menu ☰),
   tečkované pozadí (vrstva `.skica-dots` pod průhledným plátnem, posouvá se se scrollem/zoomem; skutečná barva
-  pozadí stránky se drží mimo Excalidraw), neon vzhled ovládání (fialová #7B4CE9)
+  pozadí stránky se drží mimo Excalidraw), neon vzhled ovládání (fialová #7B4CE9), panel vlastností vlevo přes celou výšku
 - `src/ToolsGroup.tsx` – tlačítko „Tvary“ v liště místo 6 tlačítek (obdélník … tužka); nástroj jde z nabídky
   přetáhnout do lišty (připnout) a z lišty ven (odepnout)
-- `src/ColorBar.tsx` + `src/palette.ts` – paleta 7 barev pro kreslení (dole uprostřed) + duhové kolečko vlastní barvy
+- `src/ColorBar.tsx` + `src/palette.ts` – v panelu vlastností místo barev Excalidraw: Obrys a Pozadí = paleta 7 barev
+  (+ průhledná u pozadí) + duhové kolečko vlastní barvy (výběr barvy rozbalený v panelu)
+- `src/usePanelSlot.ts` – místo v panelu vlastností pro vlastní ovládání (portál, hlídá ho MutationObserver)
 - `src/ColorPicker.tsx` – výběr barvy bez knihoven: plocha sytost/jas, odstín, průhlednost, kapátko, hex pole
 - `src/ShapeExtras.tsx` – v panelu vlastností vybraného tvaru sekce „Ikona a text“ (vestavěné ikony / nahrát obrázek,
   ikona se vloží vlevo do tvaru a seskupí s ním; přidat/upravit text)
 - `src/TextControls.tsx` – u textu (i ve tvaru) místo ikonek písma a S/M/L/XL z Excalidraw: rozbalovací seznam písem
-  a velikost v px + tlačítka S 16 / M 20 / L 28
+  a velikost v px + tlačítka S 16 / M 20 / L 28; funguje i během psaní textu
 - `src/BlocksSidebar.tsx` – panel Bloky: uložit výběr jako blok (i s obrázky), vložit kopii doprostřed obrazovky, přejmenovat, smazat;
-  tlačítko „Uložit jako blok“ dole, když je něco vybrané; panel se otevře tlačítkem Bloky vpravo nahoře / v menu ☰
+  tlačítko „Uložit jako blok“ dole uprostřed, když je něco vybrané; panel se otevře tlačítkem Bloky vpravo nahoře / v menu ☰
 - `src/PagesSidebar.tsx` – postranní panel: seznam stránek (přepnout, přejmenovat, smazat, nová) a šablony
-- `src/RadiusControl.tsx` – plovoucí posuvník „Zaoblení“ (dole uprostřed, když je vybraný obdélník nebo nástroj obdélník)
+- `src/RadiusControl.tsx` – posuvník „Zaoblení“ v panelu vlastností místo sekce „Hrany“ (vybraný obdélník / nástroj obdélník)
 - `src/botLibrary.ts` – výchozí položky knihovny: kartičky Claude, Grok, Bot
 - `src/storage.ts` – IndexedDB: seznam stránek (`skica-pages`), každá stránka zvlášť (`skica-page:<id>`: prvky,
   obrázky, barva pozadí, scroll, zoom), šablony (`skica-templates`), knihovna (`skica-library`), zaoblení (`skica-radius`), připnuté nástroje (`skica-pinned-tools`), vlastní barva (`skica-custom-color`), bloky (`skica-blocks`);

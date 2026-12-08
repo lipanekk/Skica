@@ -51,7 +51,7 @@ import { ShapeExtras, type ExtrasTarget } from "./ShapeExtras";
 import { TextControls, type TextTarget } from "./TextControls";
 import { BLOCKS_SIDEBAR, BlocksSidebar, cloneBlockElements } from "./BlocksSidebar";
 import { RadiusControl } from "./RadiusControl";
-import { ColorBar } from "./ColorBar";
+import { ColorBar, type ColorKind } from "./ColorBar";
 import { isShapeTool, ToolsGroup, type ShapeTool } from "./ToolsGroup";
 
 /** Výchozí styl nových tvarů: čisté čáry (ne „ručně kreslené“) a normální písmo. */
@@ -112,6 +112,7 @@ export default function App() {
 
   const [activeTool, setActiveTool] = useState("selection");
   const [strokeColor, setStrokeColor] = useState("#1e1e1e");
+  const [bgColor, setBgColor] = useState("transparent");
   const [pinned, setPinned] = useState<ShapeTool[]>([]);
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [hasSelection, setHasSelection] = useState(false);
@@ -300,9 +301,11 @@ export default function App() {
     }
     updateDots(appState);
     setActiveTool(appState.activeTool.type);
-    setStrokeColor(appState.currentItemStrokeColor);
     // Sekce „Ikona a text“: vybraný je právě jeden tvar (spolu s jeho textem a ikonou).
     const selected = elements.filter((el) => !el.isDeleted && appState.selectedElementIds[el.id]);
+    // Barvy v panelu: podle prvního vybraného prvku, jinak výchozí pro nové tvary.
+    setStrokeColor(selected[0]?.strokeColor ?? appState.editingTextElement?.strokeColor ?? appState.currentItemStrokeColor);
+    setBgColor(selected.find((el) => el.type !== "text")?.backgroundColor ?? appState.currentItemBackgroundColor);
     const shapes = selected.filter((el) => TEXT_CONTAINERS.has(el.type));
     const shape = shapes.length === 1 ? shapes[0] : null;
     const boundText = shape
@@ -324,12 +327,15 @@ export default function App() {
     );
 
     // Písmo a velikost: první vybraný text (i text ve vybraném tvaru), jinak výchozí pro nový text.
-    const selText = elements.find(
-      (el) =>
-        !el.isDeleted &&
-        el.type === "text" &&
-        (appState.selectedElementIds[el.id] || (el.containerId && appState.selectedElementIds[el.containerId])),
-    );
+    // (Právě psaný text má přednost.)
+    const selText =
+      elements.find((el) => !el.isDeleted && el.id === appState.editingTextElement?.id) ??
+      elements.find(
+        (el) =>
+          !el.isDeleted &&
+          el.type === "text" &&
+          (appState.selectedElementIds[el.id] || (el.containerId && appState.selectedElementIds[el.containerId])),
+      );
     const nextText: TextTarget =
       selText?.type === "text"
         ? { fontFamily: selText.fontFamily, fontSize: selText.fontSize }
@@ -415,20 +421,32 @@ export default function App() {
     });
   };
 
-  /** Barva z palety: pro nové tvary i pro vybrané prvky (včetně textu uvnitř nich). */
-  const handleColor = (color: string) => {
-    setStrokeColor(color);
+  /**
+   * Barva z panelu: pro nové tvary i pro vybrané prvky.
+   * Obrys mění i text uvnitř vybraných tvarů a právě psaný text; pozadí jen vybrané tvary (ne text).
+   */
+  const handleColor = (kind: ColorKind, color: string) => {
+    (kind === "stroke" ? setStrokeColor : setBgColor)(color);
     if (!api) return;
-    const selected = api.getAppState().selectedElementIds;
+    const st = api.getAppState();
+    const selected = st.selectedElementIds;
+    const editingId = st.editingTextElement?.id;
+    const hits = (el: ExcalidrawElement) =>
+      kind === "stroke"
+        ? !!selected[el.id] ||
+          el.id === editingId ||
+          (el.type === "text" && !!el.containerId && !!selected[el.containerId])
+        : !!selected[el.id] && el.type !== "text";
     api.updateScene({
       elements: api
         .getSceneElementsIncludingDeleted()
         .map((el) =>
-          selected[el.id] || (el.type === "text" && el.containerId && selected[el.containerId])
-            ? newElementWith(el, { strokeColor: color })
-            : el,
+          hits(el) ? newElementWith(el, kind === "stroke" ? { strokeColor: color } : { backgroundColor: color }) : el,
         ),
-      appState: { currentItemStrokeColor: color },
+      appState: {
+        currentItemStrokeColor: kind === "stroke" ? color : st.currentItemStrokeColor,
+        currentItemBackgroundColor: kind === "background" ? color : st.currentItemBackgroundColor,
+      },
       captureUpdate: CaptureUpdateAction.IMMEDIATELY,
     });
   };
@@ -581,18 +599,19 @@ export default function App() {
         onSelect={(type) => api?.setActiveTool({ type })}
         onPinnedChange={handlePinned}
       />
-      <ColorBar value={strokeColor} dark={radiusUi.dark} onChange={handleColor} />
+      <ColorBar kind="stroke" value={strokeColor} onChange={(c) => handleColor("stroke", c)} />
+      <ColorBar kind="background" value={bgColor} onChange={(c) => handleColor("background", c)} />
       {hasSelection && (
         <button
           type="button"
-          className={`skica-save-block${radiusUi.visible ? " is-raised" : ""}${radiusUi.dark ? " is-dark" : ""}`}
+          className={`skica-save-block${radiusUi.dark ? " is-dark" : ""}`}
           onClick={handleSaveBlock}
         >
           <BlocksIcon />
           Uložit jako blok
         </button>
       )}
-      {radiusUi.visible && <RadiusControl value={radiusUi.value} dark={radiusUi.dark} onChange={handleRadius} />}
+      <RadiusControl value={radiusUi.value} visible={radiusUi.visible} onChange={handleRadius} />
     </div>
   );
 }
