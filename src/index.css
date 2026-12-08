@@ -764,8 +764,7 @@ body,
 }
 
 .skica-extras__btn,
-.skica-extras__upload,
-.skica-extras__font {
+.skica-extras__upload {
   border: none;
   border-radius: var(--border-radius-lg, 0.5rem);
   background-color: var(--button-bg, var(--color-surface-mid));
@@ -785,13 +784,11 @@ body,
 
 .skica-extras__btn:hover,
 .skica-extras__upload:hover,
-.skica-extras__font:hover,
 .skica-extras__icon:hover {
   background-color: var(--button-hover-bg, var(--color-surface-high));
 }
 
-.skica-extras__btn.is-active,
-.skica-extras__font.is-active {
+.skica-extras__btn.is-active {
   background-color: var(--color-surface-primary-container);
   color: var(--color-on-primary-container);
   box-shadow: var(--skica-glow);
@@ -828,17 +825,130 @@ body,
   font-family: inherit;
 }
 
-.skica-extras__fonts {
+
+/* ---------- Písmo (rozbalovací seznam) a velikost v px + S/M/L ---------- */
+/* Původní ikonky písma a S/M/L/XL z Excalidraw jsou schované, nahrazuje je .skica-text-controls. */
+.skica-app .excalidraw .panelColumn fieldset:has([data-testid="font-family-normal"]),
+.skica-app .excalidraw .panelColumn fieldset:has([data-testid="fontSize-small"]) {
+  display: none;
+}
+
+.skica-text-controls {
+  display: contents;
+}
+
+.skica-font-select,
+.skica-font-list__item,
+.skica-size__btn {
+  border: none;
+  border-radius: var(--border-radius-lg, 0.5rem);
+  background-color: var(--button-bg, var(--color-surface-mid));
+  color: var(--color-on-surface);
+  cursor: pointer;
+}
+
+.skica-font-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 2.25rem;
+  padding: 0 0.625rem;
+  font-size: 0.9375rem;
+}
+
+.skica-font-select.is-open,
+.skica-font-select:focus-visible {
+  box-shadow: var(--skica-glow);
+}
+
+.skica-font-list {
+  list-style: none;
+  margin: 0.375rem 0 0;
+  padding: 0.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  border-radius: var(--border-radius-lg, 0.5rem);
+  box-shadow: 0 0 0 1px rgba(123, 76, 233, 0.35);
+}
+
+.skica-font-list__item {
+  width: 100%;
+  padding: 0.4rem 0.5rem;
+  background: none;
+  text-align: left;
+  font-size: 0.9375rem;
+}
+
+.skica-font-select:hover,
+.skica-font-list__item:hover,
+.skica-size__btn:hover {
+  background-color: var(--button-hover-bg, var(--color-surface-high));
+}
+
+.skica-font-list__item.is-active,
+.skica-size__btn.is-active {
+  background-color: var(--color-surface-primary-container);
+  color: var(--color-on-primary-container);
+}
+
+.skica-size__btn.is-active {
+  box-shadow: var(--skica-glow);
+}
+
+.skica-size {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr repeat(3, 2rem);
   gap: 0.25rem;
 }
 
-.skica-extras__font {
+.skica-size__input {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
   height: 2rem;
-  padding: 0 0.375rem;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  padding: 0 0.5rem;
+  border-radius: var(--border-radius-lg, 0.5rem);
+  background-color: var(--button-bg, var(--color-surface-mid));
+  color: var(--color-on-surface);
+  font-size: 0.8125rem;
+}
+
+.skica-size__input:focus-within {
+  box-shadow: var(--skica-glow);
+}
+
+.skica-size__input input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
   font-size: 0.875rem;
+  -moz-appearance: textfield;
+}
+
+.skica-size__input input::-webkit-inner-spin-button,
+.skica-size__input input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.skica-size__btn {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  font-size: 0.875rem;
+}
+
+.skica-app .excalidraw .skica-size__input input {
+  border: none;
+  box-shadow: none;
+  outline: none;
+  height: auto;
 }

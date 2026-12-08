@@ -23,7 +23,9 @@ Dělej jen to, co je zadané. Nic navíc nepřidávej (funkce, knihovny, refakto
 - `src/ColorBar.tsx` + `src/palette.ts` – paleta 7 barev pro kreslení (dole uprostřed) + duhové kolečko vlastní barvy
 - `src/ColorPicker.tsx` – výběr barvy bez knihoven: plocha sytost/jas, odstín, průhlednost, kapátko, hex pole
 - `src/ShapeExtras.tsx` – v panelu vlastností vybraného tvaru sekce „Ikona a text“ (vestavěné ikony / nahrát obrázek,
-  ikona se vloží vlevo do tvaru a seskupí s ním; přidat/upravit text) a „Písmo textu“
+  ikona se vloží vlevo do tvaru a seskupí s ním; přidat/upravit text)
+- `src/TextControls.tsx` – u textu (i ve tvaru) místo ikonek písma a S/M/L/XL z Excalidraw: rozbalovací seznam písem
+  a velikost v px + tlačítka S 16 / M 20 / L 28
 - `src/BlocksSidebar.tsx` – panel Bloky: uložit výběr jako blok (i s obrázky), vložit kopii doprostřed obrazovky, přejmenovat, smazat;
   tlačítko „Uložit jako blok“ dole, když je něco vybrané; panel se otevře tlačítkem Bloky vpravo nahoře / v menu ☰
 - `src/PagesSidebar.tsx` – postranní panel: seznam stránek (přepnout, přejmenovat, smazat, nová) a šablony
