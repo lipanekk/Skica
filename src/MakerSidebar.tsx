@@ -1,0 +1,194 @@
+import { useMemo, useState } from "react";
+import { Sidebar } from "@excalidraw/excalidraw";
+import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
+import type { BinaryFiles } from "@excalidraw/excalidraw/types";
+import { BlockItem } from "./BlocksSidebar";
+import { BOTS, botCardElements } from "./botLibrary";
+import {
+  BUTTON_KINDS,
+  buttonElements,
+  builtinBigBlocks,
+  DEVICES,
+  deviceFrame,
+  deviceSize,
+  type Orientation,
+} from "./makers";
+import type { Block, PageType } from "./storage";
+
+export const MAKER_SIDEBAR = "skica-maker";
+
+export const MAKER_TITLES: Record<Exclude<PageType, "whiteboard">, string> = {
+  appmaker: "Appmaker",
+  systemmaker: "Systemmaker",
+};
+
+type Insert = (elements: readonly ExcalidrawElement[], files?: BinaryFiles) => void;
+
+function AppmakerPanel({ onInsert }: { onInsert: Insert }) {
+  const [orientation, setOrientation] = useState<Orientation>("portrait");
+  const [shadow, setShadow] = useState(false);
+
+  return (
+    <>
+      <div className="skica-sidebar__section">Velikost rámu</div>
+      <div className="skica-segmented">
+        {(["portrait", "landscape"] as const).map((o) => (
+          <button
+            key={o}
+            type="button"
+            className={`skica-segmented__btn${orientation === o ? " is-active" : ""}`}
+            onClick={() => setOrientation(o)}
+          >
+            {o === "portrait" ? "Na výšku" : "Na šířku"}
+          </button>
+        ))}
+      </div>
+      <ul className="skica-list">
+        {DEVICES.map((d) => {
+          const { width, height } = deviceSize(d, orientation);
+          return (
+            <li key={d.id}>
+              <button
+                type="button"
+                className="skica-btn skica-maker-item"
+                title="Vložit rám na plátno"
+                onClick={() => onInsert(deviceFrame(d, orientation))}
+              >
+                <span>{d.name}</span>
+                <span className="skica-maker-item__size">
+                  {width} × {height}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="skica-sidebar__section">Tlačítka</div>
+      <label className="skica-toggle">
+        <input type="checkbox" checked={shadow} onChange={(e) => setShadow(e.target.checked)} />
+        Stín
+      </label>
+      <div className="skica-button-kinds">
+        {BUTTON_KINDS.map((k) => (
+          <button
+            key={k.id}
+            type="button"
+            className="skica-button-kind"
+            title={`Vložit tlačítko „${k.name}“`}
+            onClick={() => onInsert(buttonElements(k, shadow))}
+          >
+            <span
+              className="skica-button-kind__preview"
+              style={{
+                background: k.fill,
+                color: k.text,
+                borderColor: k.stroke,
+                borderRadius: k.ellipse ? "50%" : Math.min(k.radius, 14),
+                width: k.ellipse ? "1.75rem" : undefined,
+                boxShadow: shadow ? "0 3px 4px rgba(0, 0, 0, 0.25)" : "none",
+              }}
+            >
+              {k.label}
+            </span>
+            <span className="skica-button-kind__name">{k.name}</span>
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+type SystemProps = {
+  onInsert: Insert;
+  bigBlocks: Block[];
+  isBuilder: boolean;
+  onStartBigBlock: () => void;
+  onFinishBigBlock: () => void;
+  onRenameBigBlock: (id: string, name: string) => void;
+  onDeleteBigBlock: (id: string) => void;
+};
+
+function SystemmakerPanel(props: SystemProps) {
+  const [note, setNote] = useState("");
+  // Náhledy kartiček bez textu; text se připíše až při vložení.
+  const botBlocks = useMemo<Block[]>(
+    () => BOTS.map((b) => ({ id: b.id, name: b.name, elements: botCardElements(b), files: {} })),
+    [],
+  );
+  const builtins = useMemo(builtinBigBlocks, []);
+
+  return (
+    <>
+      {props.isBuilder && (
+        <>
+          <p className="skica-hint">Poskládej velký blok z libovolných tvarů a bloků a pak klikni na „Přidat blok“.</p>
+          <button type="button" className="skica-btn skica-btn--primary" onClick={props.onFinishBigBlock}>
+            Přidat blok
+          </button>
+        </>
+      )}
+
+      <div className="skica-sidebar__section">Bloky s ikonou</div>
+      <textarea
+        className="skica-input skica-textarea"
+        rows={2}
+        placeholder="Text k bloku (nepovinné)"
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+      />
+      <ul className="skica-blocks skica-blocks--two">
+        {botBlocks.map((b) => (
+          <BlockItem
+            key={b.id}
+            block={b}
+            onInsert={() => {
+              const bot = BOTS.find((x) => x.id === b.id);
+              if (bot) props.onInsert(botCardElements(bot, note));
+            }}
+          />
+        ))}
+      </ul>
+
+      <div className="skica-sidebar__section">Velké bloky</div>
+      {!props.isBuilder && (
+        <button type="button" className="skica-btn" onClick={props.onStartBigBlock}>
+          + Přidat velký blok
+        </button>
+      )}
+      <ul className="skica-blocks">
+        {builtins.map((b) => (
+          <BlockItem key={b.id} block={b} onInsert={() => props.onInsert(b.elements, b.files)} />
+        ))}
+        {props.bigBlocks.map((b) => (
+          <BlockItem
+            key={b.id}
+            block={b}
+            onInsert={() => props.onInsert(b.elements, b.files)}
+            onRename={(name) => props.onRenameBigBlock(b.id, name)}
+            onDelete={() => props.onDeleteBigBlock(b.id)}
+          />
+        ))}
+      </ul>
+    </>
+  );
+}
+
+type Props = Omit<SystemProps, "isBuilder"> & {
+  type: Exclude<PageType, "whiteboard">;
+  isBuilder: boolean;
+};
+
+/** Speciální panel vpravo podle druhu stránky (appmaker / systemmaker). */
+export function MakerSidebar({ type, ...rest }: Props) {
+  return (
+    <Sidebar name={MAKER_SIDEBAR} className="skica-sidebar">
+      <Sidebar.Header>
+        <span className="skica-sidebar__title">{MAKER_TITLES[type]}</span>
+      </Sidebar.Header>
+      <div className="skica-sidebar__body">
+        {type === "appmaker" ? <AppmakerPanel onInsert={rest.onInsert} /> : <SystemmakerPanel {...rest} />}
+      </div>
+    </Sidebar>
+  );
+}

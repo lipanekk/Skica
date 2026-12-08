@@ -64,17 +64,18 @@ function useBlockPreview(block: Block) {
 type ItemProps = {
   block: Block;
   onInsert: () => void;
-  onRename: (name: string) => void;
-  onDelete: () => void;
+  /** Bez onRename / onDelete (hotové bloky) se tlačítka nezobrazí. */
+  onRename?: (name: string) => void;
+  onDelete?: () => void;
 };
 
-function BlockItem({ block, onInsert, onRename, onDelete }: ItemProps) {
+export function BlockItem({ block, onInsert, onRename, onDelete }: ItemProps) {
   const preview = useBlockPreview(block);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(block.name);
 
   const finish = () => {
-    if (draft.trim()) onRename(draft.trim());
+    if (draft.trim()) onRename?.(draft.trim());
     setEditing(false);
   };
 
@@ -99,20 +100,24 @@ function BlockItem({ block, onInsert, onRename, onDelete }: ItemProps) {
         ) : (
           <span className="skica-list__label">{block.name}</span>
         )}
-        <button
-          type="button"
-          className="skica-icon-btn"
-          title="Přejmenovat"
-          onClick={() => {
-            setDraft(block.name);
-            setEditing(true);
-          }}
-        >
-          ✎
-        </button>
-        <button type="button" className="skica-icon-btn" title="Smazat blok" onClick={onDelete}>
-          ×
-        </button>
+        {onRename && (
+          <button
+            type="button"
+            className="skica-icon-btn"
+            title="Přejmenovat"
+            onClick={() => {
+              setDraft(block.name);
+              setEditing(true);
+            }}
+          >
+            ✎
+          </button>
+        )}
+        {onDelete && (
+          <button type="button" className="skica-icon-btn" title="Smazat blok" onClick={onDelete}>
+            ×
+          </button>
+        )}
       </div>
     </li>
   );

@@ -915,3 +915,132 @@ body,
 .excalidraw.theme--dark .skica-colors__swatch[title="Černá"] {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5);
 }
+
+/* ---------- Nová stránka: výběr druhu ---------- */
+.skica-new-page {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.skica-new-page .skica-input {
+  flex: 1;
+  border-color: var(--color-surface-high);
+}
+
+/* ---------- Speciální panel (appmaker / systemmaker) ---------- */
+.skica-btn--primary {
+  background-color: #7b4ce9;
+  color: #fff;
+  text-align: center;
+  font-weight: 600;
+  box-shadow: 0 0 12px rgba(123, 76, 233, 0.5);
+}
+
+.skica-btn--primary:hover {
+  background-color: #6a3bd8;
+  box-shadow: var(--skica-glow);
+}
+
+.skica-segmented {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.2rem;
+  border-radius: 0.5rem;
+  background-color: var(--color-surface-low);
+}
+
+.skica-segmented__btn {
+  flex: 1;
+  padding: 0.35rem 0.5rem;
+  border: none;
+  border-radius: 0.375rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.skica-segmented__btn.is-active {
+  background-color: #7b4ce9;
+  color: #fff;
+  box-shadow: 0 0 10px rgba(123, 76, 233, 0.5);
+}
+
+.skica-maker-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.skica-maker-item:hover {
+  box-shadow: var(--skica-glow);
+}
+
+.skica-maker-item__size {
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+}
+
+.skica-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.skica-toggle input {
+  accent-color: #7b4ce9;
+}
+
+.skica-button-kinds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.skica-button-kind {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.6rem 0.25rem;
+  border: 1px solid var(--color-surface-high);
+  border-radius: 0.5rem;
+  background: var(--color-surface-lowest, #fff);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.skica-button-kind:hover {
+  box-shadow: var(--skica-glow);
+}
+
+.skica-button-kind__preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  padding: 0 0.6rem;
+  border: 1px solid;
+  font-size: 0.75rem;
+  font-weight: 600;
+  box-sizing: border-box;
+}
+
+.skica-button-kind__name {
+  font-size: 0.8125rem;
+}
+
+.skica-textarea {
+  flex: none;
+  resize: vertical;
+}
+
+.skica-blocks--two {
+  grid-template-columns: 1fr 1fr;
+}
