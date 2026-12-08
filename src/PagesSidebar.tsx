@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Sidebar } from "@excalidraw/excalidraw";
 import type { PageMeta, PageType, Template } from "./storage";
 
-const TYPE_LABELS: Record<PageType, string> = {
+export const TYPE_LABELS: Record<PageType, string> = {
   whiteboard: "Whiteboard",
   appmaker: "Appmaker",
   systemmaker: "Systemmaker",

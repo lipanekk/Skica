@@ -13,6 +13,7 @@ const PAGES_KEY = "skica-pages";
 const pageKey = (id: string) => `skica-page:${id}`;
 const TEMPLATES_KEY = "skica-templates";
 const LIBRARY_KEY = "skica-library";
+const PROJECTS_KEY = "skica-projects";
 // Staré klíče z první verze (jedna kresba) – převedou se na první stránku.
 const LEGACY_SCENE_KEY = "skica-scene";
 const LEGACY_FILES_KEY = "skica-files";
@@ -24,8 +25,9 @@ export type SavedAppState = Pick<AppState, "viewBackgroundColor" | "scrollX" | "
 export type PageType = "whiteboard" | "appmaker" | "systemmaker";
 export const PAGE_TYPES: PageType[] = ["whiteboard", "appmaker", "systemmaker"];
 
-/** `returnTo` = stránka pro skládání velkého bloku; po „Přidat blok“ se vrátí na tuto stránku. */
-export type PageMeta = { id: string; name: string; type: PageType; returnTo?: string };
+/** `returnTo` = stránka pro skládání velkého bloku; po „Přidat blok“ se vrátí na tuto stránku.
+ *  `projectId` = projekt, do kterého stránka (sešit) patří. */
+export type PageMeta = { id: string; name: string; type: PageType; projectId: string; returnTo?: string };
 export type PagesIndex = { pages: PageMeta[]; activeId: string };
 
 export type SceneData = {
@@ -33,6 +35,8 @@ export type SceneData = {
   appState: SavedAppState;
   files: BinaryFiles;
 };
+
+export type Project = { id: string; name: string };
 
 export type Template = SceneData & { id: string; name: string };
 
@@ -109,15 +113,17 @@ function sanitizeIndex(raw: unknown): PagesIndex | null {
     .map((p): PageMeta => {
       // Stará data bez `type` = whiteboard.
       const type = PAGE_TYPES.includes(p.type as PageType) ? (p.type as PageType) : "whiteboard";
-      const meta: PageMeta = { id: p.id as string, name: p.name as string, type };
+      // Stará data bez `projectId` dostanou projekt v loadWorkspace.
+      const projectId = typeof p.projectId === "string" ? p.projectId : "";
+      const meta: PageMeta = { id: p.id as string, name: p.name as string, type, projectId };
       if (typeof p.returnTo === "string") meta.returnTo = p.returnTo;
       return meta;
     });
-  if (pages.length === 0) return null;
+  // Prázdný seznam je v pořádku (všechny sešity smazané); nové stránky už se nezakládají.
   const activeId =
     typeof raw.activeId === "string" && pages.some((p) => p.id === raw.activeId)
       ? raw.activeId
-      : pages[0].id;
+      : (pages[0]?.id ?? "");
   return { pages, activeId };
 }
 
@@ -130,7 +136,7 @@ export async function loadIndex(): Promise<PagesIndex> {
     console.error("Skica: seznam stránek nejde načíst.", err);
   }
 
-  const first: PageMeta = { id: newId(), name: "Stránka 1", type: "whiteboard" };
+  const first: PageMeta = { id: newId(), name: "Stránka 1", type: "whiteboard", projectId: "" };
   let scene = emptyScene();
   try {
     const [legacy, legacyFiles] = await Promise.all([get(LEGACY_SCENE_KEY), get(LEGACY_FILES_KEY)]);
@@ -141,6 +147,46 @@ export async function loadIndex(): Promise<PagesIndex> {
   const index: PagesIndex = { pages: [first], activeId: first.id };
   await Promise.all([saveIndex(index), writePage(first.id, scene)]).catch(() => {});
   return index;
+}
+
+function sanitizeProjects(raw: unknown): Project[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((p) => isObject(p) && typeof p.id === "string" && typeof p.name === "string")
+    .map((p) => ({ id: p.id as string, name: p.name as string }));
+}
+
+/**
+ * Načte projekty a seznam stránek (sešitů).
+ * Stránky bez platného projektu (stará data) se přiřadí do prvního projektu, nebo do nového „Projekt 1“.
+ */
+export async function loadWorkspace(): Promise<{ projects: Project[]; index: PagesIndex }> {
+  const index = await loadIndex();
+  let projects: Project[] = [];
+  try {
+    projects = sanitizeProjects(await get(PROJECTS_KEY));
+  } catch (err) {
+    console.error("Skica: seznam projektů nejde načíst.", err);
+  }
+
+  const known = new Set(projects.map((p) => p.id));
+  if (index.pages.some((p) => !known.has(p.projectId))) {
+    if (projects.length === 0) projects = [{ id: newId(), name: "Projekt 1" }];
+    const target = projects[0].id;
+    const pages = index.pages.map((p) => (known.has(p.projectId) ? p : { ...p, projectId: target }));
+    const fixed: PagesIndex = { ...index, pages };
+    await Promise.all([saveProjects(projects), saveIndex(fixed)]);
+    return { projects, index: fixed };
+  }
+  return { projects, index };
+}
+
+export async function saveProjects(projects: Project[]) {
+  try {
+    await set(PROJECTS_KEY, projects);
+  } catch (err) {
+    console.error("Skica: uložení projektů selhalo.", err);
+  }
 }
 
 export async function saveIndex(index: PagesIndex) {
