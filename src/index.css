@@ -12,3 +12,22 @@ body,
 #root {
   height: 100dvh;
 }
+
+/* Tlačítko pro přepnutí světlého/tmavého režimu (vpravo nahoře). */
+.skica-theme-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: none;
+  border-radius: 0.5rem;
+  background-color: var(--color-surface-low);
+  color: var(--color-on-surface);
+  cursor: pointer;
+}
+
+.skica-theme-button:hover {
+  background-color: var(--color-surface-high);
+}

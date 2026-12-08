@@ -12,7 +12,7 @@ Dělej jen to, co je zadané. Nic navíc nepřidávej (funkce, knihovny, refakto
 ## Struktura
 - `index.html` – vstup, titulek „Skica“
 - `src/main.tsx` – start Reactu, import CSS Excalidraw
-- `src/App.tsx` – komponenta `<Excalidraw>` (jazyk cs-CZ, načtení + autosave)
+- `src/App.tsx` – komponenta `<Excalidraw>` (jazyk cs-CZ, načtení + autosave, tlačítko tmavého režimu vpravo nahoře – jen na PC)
 - `src/storage.ts` – načítání/ukládání do IndexedDB (prvky, obrázky, barva pozadí, scroll, zoom; zpoždění 500 ms; poškozená data → prázdné plátno)
 - `src/index.css` – plátno přes celou obrazovku
 - `vite.config.ts` – `base` = `/<název-repa>/`
