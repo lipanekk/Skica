@@ -37,7 +37,7 @@ Dělej jen to, co je zadané. Nic navíc nepřidávej (funkce, knihovny, refakto
 - Druh stránky (`type`): whiteboard (bez panelu), appmaker, systemmaker – liší se jen speciálním panelem vpravo
   (tlačítko vpravo nahoře / v menu ☰)
 - `src/MakerSidebar.tsx` – speciální panel: appmaker (Velikost rámu, Tlačítka + Stín), systemmaker (Bloky s ikonou
-  s připsaným textem, Velké bloky, „Přidat velký blok“ → pomocná stránka s `returnTo` → „Přidat blok“ uloží a vrátí se)
+  s připsaným textem; přepínač „Řetězit za sebou“ vkládá bloky zleva doprava spojené šipkou, „Uložit systém jako velký blok“, Velké bloky, „Přidat velký blok“ → pomocná stránka s `returnTo` → „Přidat blok“ uloží a vrátí se)
 - `src/makers.ts` – rámy zařízení (px, na výšku/na šířku), typy tlačítek, hotové velké bloky (flowchart zleva doprava)
 - `src/RadiusControl.tsx` – posuvník „Zaoblení“ v panelu vlastností místo sekce „Hrany“ (obdélník, kosočtverec, obrázek; u čáry zůstává „Hrany“ = rovná/zakřivená)
 - `src/botLibrary.ts` – kartičky Claude, Grok, Bot, Gemini, NotebookLM, Obsidian (výchozí knihovna + bloky s ikonou)

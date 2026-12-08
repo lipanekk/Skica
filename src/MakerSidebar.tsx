@@ -101,6 +101,8 @@ function AppmakerPanel({ onInsert }: { onInsert: Insert }) {
 
 type SystemProps = {
   onInsert: Insert;
+  onChain: Insert;
+  onSaveChain: () => void;
   bigBlocks: Block[];
   isBuilder: boolean;
   onStartBigBlock: () => void;
@@ -111,6 +113,7 @@ type SystemProps = {
 
 function SystemmakerPanel(props: SystemProps) {
   const [note, setNote] = useState("");
+  const [chain, setChain] = useState(false);
   // Náhledy kartiček bez textu; text se připíše až při vložení.
   const botBlocks = useMemo<Block[]>(
     () => BOTS.map((b) => ({ id: b.id, name: b.name, elements: botCardElements(b), files: {} })),
@@ -130,6 +133,14 @@ function SystemmakerPanel(props: SystemProps) {
       )}
 
       <div className="skica-sidebar__section">Bloky s ikonou</div>
+      <label className="skica-hint">
+        <input type="checkbox" checked={chain} onChange={(e) => setChain(e.target.checked)} /> Řetězit za sebou (šipky samy)
+      </label>
+      {chain && (
+        <button type="button" className="skica-btn" onClick={props.onSaveChain}>
+          Uložit systém jako velký blok
+        </button>
+      )}
       <textarea
         className="skica-input skica-textarea"
         rows={2}
@@ -144,7 +155,7 @@ function SystemmakerPanel(props: SystemProps) {
             block={b}
             onInsert={() => {
               const bot = BOTS.find((x) => x.id === b.id);
-              if (bot) props.onInsert(botCardElements(bot, note));
+              if (bot) (chain ? props.onChain : props.onInsert)(botCardElements(bot, note));
             }}
           />
         ))}
