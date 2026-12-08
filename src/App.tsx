@@ -47,6 +47,7 @@ import {
 } from "./storage";
 import { defaultLibraryItems } from "./botLibrary";
 import { PAGES_SIDEBAR, PagesSidebar } from "./PagesSidebar";
+import { ShapeExtras, type ExtrasTarget } from "./ShapeExtras";
 import { BLOCKS_SIDEBAR, BlocksSidebar, cloneBlockElements } from "./BlocksSidebar";
 import { RadiusControl } from "./RadiusControl";
 import { ColorBar } from "./ColorBar";
@@ -113,6 +114,7 @@ export default function App() {
   const [pinned, setPinned] = useState<ShapeTool[]>([]);
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [hasSelection, setHasSelection] = useState(false);
+  const [extrasTarget, setExtrasTarget] = useState<ExtrasTarget | null>(null);
   // Plátno Excalidraw je průhledné, barvu pozadí stránky (a tečky) kreslí vrstva pod ním.
   const bgRef = useRef("#ffffff");
   const dotsRef = useRef<HTMLDivElement>(null);
@@ -297,6 +299,32 @@ export default function App() {
     updateDots(appState);
     setActiveTool(appState.activeTool.type);
     setStrokeColor(appState.currentItemStrokeColor);
+    // Sekce „Ikona a text“: vybraný je právě jeden tvar (spolu s jeho textem a ikonou).
+    const selected = elements.filter((el) => !el.isDeleted && appState.selectedElementIds[el.id]);
+    const shapes = selected.filter((el) => TEXT_CONTAINERS.has(el.type));
+    const shape = shapes.length === 1 ? shapes[0] : null;
+    const boundText = shape
+      ? elements.find((el) => !el.isDeleted && el.type === "text" && el.containerId === shape.id)
+      : undefined;
+    const onlyShape =
+      shape &&
+      !appState.editingTextElement &&
+      selected.every(
+        (el) => el.id === shape.id || el.id === boundText?.id || el.customData?.skicaIconFor === shape.id,
+      );
+    const nextTarget: ExtrasTarget | null = onlyShape
+      ? {
+          id: shape.id,
+          fontFamily: boundText?.type === "text" ? boundText.fontFamily : appState.currentItemFontFamily,
+          hasText: !!boundText,
+        }
+      : null;
+    setExtrasTarget((cur) =>
+      cur?.id === nextTarget?.id && cur?.fontFamily === nextTarget?.fontFamily && cur?.hasText === nextTarget?.hasText
+        ? cur
+        : nextTarget,
+    );
+
     setHasSelection(
       !appState.editingTextElement && elements.some((el) => !el.isDeleted && appState.selectedElementIds[el.id]),
     );
@@ -531,6 +559,7 @@ export default function App() {
           onDelete={handleDeleteBlock}
         />
       </Excalidraw>
+      <ShapeExtras api={api} target={extrasTarget} />
       <ToolsGroup
         activeTool={activeTool}
         pinned={pinned}
