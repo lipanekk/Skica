@@ -1,42 +1,79 @@
-import { get, set } from "idb-keyval";
+import { del, get, set } from "idb-keyval";
 import { restoreAppState, restoreElements } from "@excalidraw/excalidraw";
 import type {
   AppState,
   BinaryFileData,
   BinaryFiles,
-  ExcalidrawInitialDataState,
+  LibraryItems,
 } from "@excalidraw/excalidraw/types";
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 
-const SCENE_KEY = "skica-scene";
-const FILES_KEY = "skica-files";
+// Klíče v IndexedDB
+const PAGES_KEY = "skica-pages";
+const pageKey = (id: string) => `skica-page:${id}`;
+const TEMPLATES_KEY = "skica-templates";
+const LIBRARY_KEY = "skica-library";
+// Staré klíče z první verze (jedna kresba) – převedou se na první stránku.
+const LEGACY_SCENE_KEY = "skica-scene";
+const LEGACY_FILES_KEY = "skica-files";
 
 /** Ukládá se jen tahle část appState. */
-type SavedAppState = Pick<AppState, "viewBackgroundColor" | "scrollX" | "scrollY" | "zoom">;
+export type SavedAppState = Pick<AppState, "viewBackgroundColor" | "scrollX" | "scrollY" | "zoom">;
 
-type SavedScene = {
+export type PageMeta = { id: string; name: string };
+export type PagesIndex = { pages: PageMeta[]; activeId: string };
+
+export type SceneData = {
   elements: readonly ExcalidrawElement[];
   appState: SavedAppState;
+  files: BinaryFiles;
 };
 
-/** Dokud se nenačtou uložená data, nic se neukládá (aby prázdné plátno nepřepsalo kresbu). */
-let loaded = false;
+export type Template = SceneData & { id: string; name: string };
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null;
 
-/** Načte uloženou kresbu. Při jakékoliv chybě vrátí null = prázdné plátno. */
-export async function loadScene(): Promise<ExcalidrawInitialDataState | null> {
-  try {
-    const [scene, files] = await Promise.all([get<unknown>(SCENE_KEY), get<unknown>(FILES_KEY)]);
-    if (!isObject(scene)) return null;
+export const newId = () =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 
-    const elements = Array.isArray(scene.elements)
-      ? restoreElements(scene.elements as ExcalidrawElement[], null, { repairBindings: true })
-      : [];
+export function emptyScene(): SceneData {
+  return { elements: [], appState: pickAppState(restoreAppState(null, null)), files: {} };
+}
 
-    const saved = isObject(scene.appState) ? scene.appState : {};
-    const restored = restoreAppState(
+export function pickAppState(appState: SavedAppState): SavedAppState {
+  return {
+    viewBackgroundColor: appState.viewBackgroundColor,
+    scrollX: appState.scrollX,
+    scrollY: appState.scrollY,
+    zoom: appState.zoom,
+  };
+}
+
+/** Jen obrázky, které nějaký nesmazaný prvek používá. */
+function usedFiles(elements: readonly ExcalidrawElement[], files: BinaryFiles): BinaryFiles {
+  const result: BinaryFiles = {};
+  for (const el of elements) {
+    if (!el.isDeleted && el.type === "image" && el.fileId && files[el.fileId]) {
+      result[el.fileId] = files[el.fileId];
+    }
+  }
+  return result;
+}
+
+/** Z libovolných (i poškozených) dat udělá platnou scénu. */
+function sanitizeScene(raw: unknown, rawFiles?: unknown): SceneData {
+  if (!isObject(raw)) return emptyScene();
+
+  const elements = Array.isArray(raw.elements)
+    ? restoreElements(raw.elements as ExcalidrawElement[], null, { repairBindings: true })
+    : [];
+
+  const saved = isObject(raw.appState) ? raw.appState : {};
+  const appState = pickAppState(
+    restoreAppState(
       {
         viewBackgroundColor: saved.viewBackgroundColor,
         scrollX: saved.scrollX,
@@ -44,69 +81,165 @@ export async function loadScene(): Promise<ExcalidrawInitialDataState | null> {
         zoom: saved.zoom,
       } as Partial<AppState>,
       null,
-    );
-    const appState: SavedAppState = {
-      viewBackgroundColor: restored.viewBackgroundColor,
-      scrollX: restored.scrollX,
-      scrollY: restored.scrollY,
-      zoom: restored.zoom,
-    };
+    ),
+  );
 
-    const validFiles: BinaryFiles = {};
-    if (isObject(files)) {
-      for (const f of Object.values(files)) {
-        if (isObject(f) && typeof f.id === "string" && typeof f.dataURL === "string") {
-          validFiles[f.id] = f as BinaryFileData;
-        }
+  const files: BinaryFiles = {};
+  const source = rawFiles ?? raw.files;
+  if (isObject(source)) {
+    for (const f of Object.values(source)) {
+      if (isObject(f) && typeof f.id === "string" && typeof f.dataURL === "string") {
+        files[f.id] = f as BinaryFileData;
       }
     }
-
-    return { elements, appState, files: validFiles };
-  } catch (err) {
-    console.error("Skica: uložená data nejdou načíst, začínám s prázdným plátnem.", err);
-    return null;
-  } finally {
-    loaded = true;
   }
+
+  return { elements, appState, files };
 }
 
-async function saveScene(
-  elements: readonly ExcalidrawElement[],
-  appState: AppState,
-  files: BinaryFiles,
-) {
-  const scene: SavedScene = {
-    elements,
-    appState: {
-      viewBackgroundColor: appState.viewBackgroundColor,
-      scrollX: appState.scrollX,
-      scrollY: appState.scrollY,
-      zoom: appState.zoom,
-    },
-  };
+function sanitizeIndex(raw: unknown): PagesIndex | null {
+  if (!isObject(raw) || !Array.isArray(raw.pages)) return null;
+  const pages = raw.pages
+    .filter((p): p is PageMeta => isObject(p) && typeof p.id === "string" && typeof p.name === "string")
+    .map((p) => ({ id: p.id, name: p.name }));
+  if (pages.length === 0) return null;
+  const activeId =
+    typeof raw.activeId === "string" && pages.some((p) => p.id === raw.activeId)
+      ? raw.activeId
+      : pages[0].id;
+  return { pages, activeId };
+}
 
-  // Ukládají se jen obrázky, které nějaký nesmazaný prvek používá.
-  const usedFileIds = new Set(
-    elements.flatMap((el) => (!el.isDeleted && el.type === "image" && el.fileId ? [el.fileId] : [])),
-  );
-  const usedFiles: BinaryFiles = {};
-  for (const id of usedFileIds) {
-    if (files[id]) usedFiles[id] = files[id];
-  }
-
+/** Načte seznam stránek. Když žádný není, založí první stránku (případně ze staré kresby). */
+export async function loadIndex(): Promise<PagesIndex> {
   try {
-    await Promise.all([set(SCENE_KEY, scene), set(FILES_KEY, usedFiles)]);
+    const index = sanitizeIndex(await get(PAGES_KEY));
+    if (index) return index;
   } catch (err) {
-    console.error("Skica: uložení selhalo.", err);
+    console.error("Skica: seznam stránek nejde načíst.", err);
+  }
+
+  const first: PageMeta = { id: newId(), name: "Stránka 1" };
+  let scene = emptyScene();
+  try {
+    const [legacy, legacyFiles] = await Promise.all([get(LEGACY_SCENE_KEY), get(LEGACY_FILES_KEY)]);
+    scene = sanitizeScene(legacy, legacyFiles);
+  } catch {
+    // stará data nejdou načíst – začne se prázdnou stránkou
+  }
+  const index: PagesIndex = { pages: [first], activeId: first.id };
+  await Promise.all([saveIndex(index), writePage(first.id, scene)]).catch(() => {});
+  return index;
+}
+
+export async function saveIndex(index: PagesIndex) {
+  try {
+    await set(PAGES_KEY, index);
+  } catch (err) {
+    console.error("Skica: uložení seznamu stránek selhalo.", err);
   }
 }
 
-/** Vrátí onChange handler, který ukládá se zpožděním `delay` ms. */
+export async function loadPage(id: string): Promise<SceneData> {
+  try {
+    return sanitizeScene(await get(pageKey(id)));
+  } catch (err) {
+    console.error("Skica: stránku nejde načíst, začínám s prázdnou.", err);
+    return emptyScene();
+  }
+}
+
+/** Uloží scénu stránky (jen potřebné obrázky a jen vybranou část appState). */
+export async function writePage(id: string, scene: SceneData) {
+  const data: SceneData = {
+    elements: scene.elements,
+    appState: pickAppState(scene.appState),
+    files: usedFiles(scene.elements, scene.files),
+  };
+  try {
+    await set(pageKey(id), data);
+  } catch (err) {
+    console.error("Skica: uložení stránky selhalo.", err);
+  }
+}
+
+export async function deletePage(id: string) {
+  try {
+    await del(pageKey(id));
+  } catch (err) {
+    console.error("Skica: smazání stránky selhalo.", err);
+  }
+}
+
+export async function loadTemplates(): Promise<Template[]> {
+  try {
+    const raw = await get(TEMPLATES_KEY);
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter((t) => isObject(t) && typeof t.id === "string" && typeof t.name === "string")
+      .map((t) => ({ ...sanitizeScene(t), id: t.id as string, name: t.name as string }));
+  } catch (err) {
+    console.error("Skica: šablony nejdou načíst.", err);
+    return [];
+  }
+}
+
+export async function saveTemplates(templates: Template[]) {
+  try {
+    await set(
+      TEMPLATES_KEY,
+      templates.map((t) => ({
+        id: t.id,
+        name: t.name,
+        elements: t.elements,
+        appState: pickAppState(t.appState),
+        files: usedFiles(t.elements, t.files),
+      })),
+    );
+  } catch (err) {
+    console.error("Skica: uložení šablon selhalo.", err);
+  }
+}
+
+/** Vrátí uloženou knihovnu, nebo null, když ještě žádná uložená není. */
+export async function loadLibrary(): Promise<LibraryItems | null> {
+  try {
+    const raw = await get(LIBRARY_KEY);
+    return Array.isArray(raw) ? (raw as LibraryItems) : null;
+  } catch (err) {
+    console.error("Skica: knihovnu nejde načíst.", err);
+    return null;
+  }
+}
+
+export async function saveLibrary(items: LibraryItems) {
+  try {
+    await set(LIBRARY_KEY, items);
+  } catch (err) {
+    console.error("Skica: uložení knihovny selhalo.", err);
+  }
+}
+
+/** Ukládání se zpožděním. `flush` uloží čekající změny hned (např. před přepnutím stránky). */
 export function createSaver(delay: number) {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  return (elements: readonly ExcalidrawElement[], appState: AppState, files: BinaryFiles) => {
-    if (!loaded) return;
+  let pending: { pageId: string; scene: SceneData } | null = null;
+
+  const flush = async () => {
     clearTimeout(timer);
-    timer = setTimeout(() => void saveScene(elements, appState, files), delay);
+    if (!pending) return;
+    const { pageId, scene } = pending;
+    pending = null;
+    await writePage(pageId, scene);
   };
+
+  const schedule = (pageId: string, scene: SceneData) => {
+    // Změna jiné stránky než té čekající → tu čekající ulož hned.
+    if (pending && pending.pageId !== pageId) void flush();
+    pending = { pageId, scene };
+    clearTimeout(timer);
+    timer = setTimeout(() => void flush(), delay);
+  };
+
+  return { schedule, flush };
 }
