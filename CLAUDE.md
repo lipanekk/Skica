@@ -31,7 +31,7 @@ Dělej jen to, co je zadané. Nic navíc nepřidávej (funkce, knihovny, refakto
 - `src/BlocksSidebar.tsx` – panel Bloky: uložit výběr jako blok (i s obrázky), vložit kopii doprostřed obrazovky, přejmenovat, smazat;
   tlačítko „Uložit jako blok“ dole uprostřed, když je něco vybrané; panel se otevře tlačítkem Bloky vpravo nahoře / v menu ☰
 - `src/PagesSidebar.tsx` – postranní panel: seznam stránek (přepnout, přejmenovat, smazat, nová) a šablony
-- `src/RadiusControl.tsx` – posuvník „Zaoblení“ v panelu vlastností místo sekce „Hrany“ (vybraný obdélník / nástroj obdélník)
+- `src/RadiusControl.tsx` – posuvník „Zaoblení“ v panelu vlastností místo sekce „Hrany“ (obdélník, kosočtverec, obrázek; u čáry zůstává „Hrany“ = rovná/zakřivená)
 - `src/botLibrary.ts` – výchozí položky knihovny: kartičky Claude, Grok, Bot
 - `src/storage.ts` – IndexedDB: seznam stránek (`skica-pages`), každá stránka zvlášť (`skica-page:<id>`: prvky,
   obrázky, barva pozadí, scroll, zoom), šablony (`skica-templates`), knihovna (`skica-library`), zaoblení (`skica-radius`), připnuté nástroje (`skica-pinned-tools`), vlastní barva (`skica-custom-color`), bloky (`skica-blocks`);
