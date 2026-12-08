@@ -1377,3 +1377,8 @@ body,
     height: 1.5rem;
   }
 }
+
+/* Knihovna Excalidraw je sloučená s panelem Bloky (sekce „Hotové“). */
+.skica-app .excalidraw .default-sidebar-trigger {
+  display: none !important;
+}

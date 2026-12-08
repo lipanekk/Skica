@@ -1,0 +1,11 @@
+<svg viewBox="0 0 1024 1024" width="1024" height="1024" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="gemini-gradient" x1="130" y1="590" x2="902" y2="390" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#008CFA" />
+      <stop offset="0.35" stop-color="#3980F7" />
+      <stop offset="0.67" stop-color="#7767F5" />
+      <stop offset="1" stop-color="#B34FE9" />
+    </linearGradient>
+  </defs>
+  <path id="gemini-sparkle" d="M512 42C548 329 680 471 968 512C680 553 548 695 512 966C476 695 344 553 56 512C344 471 476 329 512 42Z" fill="url(#gemini-gradient)" />
+</svg>

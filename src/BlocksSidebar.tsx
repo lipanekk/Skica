@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { exportToSvg, Sidebar } from "@excalidraw/excalidraw";
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import { newId, type Block } from "./storage";
+import { mcpBlock, SERVICES, serviceBlock } from "./botLibrary";
 
 export const BLOCKS_SIDEBAR = "skica-blocks";
 
@@ -128,12 +129,14 @@ type Props = {
   canSave: boolean;
   onSave: () => void;
   onInsert: (id: string) => void;
+  onInsertBuiltin: (elements: readonly ExcalidrawElement[], files: Block["files"]) => void;
   onRename: (id: string, name: string) => void;
   onDelete: (id: string) => void;
 };
 
 /** Postranní panel s bloky: uložit výběr jako blok, vložit, přejmenovat, smazat. */
-export function BlocksSidebar({ blocks, canSave, onSave, onInsert, onRename, onDelete }: Props) {
+export function BlocksSidebar({ blocks, canSave, onSave, onInsert, onInsertBuiltin, onRename, onDelete }: Props) {
+  const builtin = useMemo(() => [...SERVICES.map((s) => serviceBlock(s)), mcpBlock()], []);
   return (
     <Sidebar name={BLOCKS_SIDEBAR} className="skica-sidebar">
       <Sidebar.Header>
@@ -143,6 +146,13 @@ export function BlocksSidebar({ blocks, canSave, onSave, onInsert, onRename, onD
         <button type="button" className="skica-btn" disabled={!canSave} onClick={onSave}>
           + Uložit výběr jako blok
         </button>
+        <div className="skica-sidebar__section">Hotové</div>
+        <ul className="skica-blocks skica-blocks--two">
+          {builtin.map((b) => (
+            <BlockItem key={b.id} block={b} onInsert={() => onInsertBuiltin(b.elements, b.files)} />
+          ))}
+        </ul>
+        <div className="skica-sidebar__section">Moje bloky</div>
         {blocks.length === 0 ? (
           <p className="skica-hint">
             Zatím žádné bloky. Nakresli něco (třeba kartičku s logem), označ to a ulož jako blok.

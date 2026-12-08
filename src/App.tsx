@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CaptureUpdateAction,
+  convertToExcalidrawElements,
   Excalidraw,
   FONT_FAMILY,
   getCommonBounds,
@@ -48,7 +49,6 @@ import {
   type SceneData,
   type Template,
 } from "./storage";
-import { defaultLibraryItems } from "./botLibrary";
 import { PAGES_SIDEBAR, PagesSidebar } from "./PagesSidebar";
 import { ShapeExtras, type ExtrasTarget } from "./ShapeExtras";
 import { TextControls, type TextTarget } from "./TextControls";
@@ -245,6 +245,9 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
   const indexRef = useRef<PagesIndex | null>(null);
   const prevNewElementRef = useRef<AppState["newElement"]>(null);
   const radiusRef = useRef(DEFAULT_RADIUS);
+  /** Řetěz bloků v systemmakeru: hlavní tvar posledního bloku a všechna id řetězu. */
+  const chainLastRef = useRef<string | null>(null);
+  const chainIdsRef = useRef<Set<string>>(new Set());
   const [radiusUi, setRadiusUi] = useState<RadiusUi>({
     visible: false,
     ids: "",
@@ -325,7 +328,7 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
           currentItemRoundness: radius > 0 ? "round" : "sharp",
         },
         files: scene.files,
-        libraryItems: library ?? defaultLibraryItems(),
+        libraryItems: library ?? [],
       };
     },
     [pageId],
@@ -662,6 +665,87 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
     });
   };
 
+  /** Blok za sebou: vloží ho vpravo od posledního bloku řetězu a spojí šipkou. První blok jde doprostřed. */
+  const chainElements = (elements: readonly ExcalidrawElement[], files: BinaryFiles = {}) => {
+    if (!api || elements.length === 0) return;
+    api.addFiles(Object.values(files));
+    const all = api.getSceneElementsIncludingDeleted();
+    const mainOf = (els: readonly ExcalidrawElement[]) =>
+      els
+        .filter((e) => e.type !== "text" && e.type !== "arrow" && e.type !== "image")
+        .reduce<ExcalidrawElement | null>((m, e) => (!m || e.width * e.height > m.width * m.height ? e : m), null);
+    const last = all.find((e) => e.id === chainLastRef.current && !e.isDeleted);
+    const srcMain = mainOf(elements);
+    if (!last || !srcMain) {
+      const before = new Set(all.map((e) => e.id));
+      insertElements(elements, files);
+      const added = api.getSceneElementsIncludingDeleted().filter((e) => !before.has(e.id));
+      chainIdsRef.current = new Set(added.map((e) => e.id));
+      chainLastRef.current = mainOf(added)?.id ?? null;
+      return;
+    }
+    const dx = last.x + last.width + 80 - srcMain.x;
+    const dy = last.y + last.height / 2 - (srcMain.y + srcMain.height / 2);
+    const copies = cloneBlockElements(elements, dx, dy);
+    const newMain = mainOf(copies);
+    if (!newMain) return;
+    const [arrowEl] = convertToExcalidrawElements([
+      {
+        type: "arrow",
+        x: last.x + last.width,
+        y: last.y + last.height / 2,
+        width: 80,
+        height: 0,
+        points: [
+          [0, 0],
+          [80, 0],
+        ],
+        strokeColor: "#1e1e1e",
+        roughness: 0,
+        strokeWidth: 1,
+      },
+    ]);
+    // Šipka se naváže jen na tvary, na které Excalidraw umí vázat (kosodélník je čára, tam jen leží u hrany).
+    const bindable = (el: ExcalidrawElement) => ["rectangle", "diamond", "ellipse"].includes(el.type);
+    const arrow = {
+      ...arrowEl,
+      startBinding: bindable(last) ? { elementId: last.id, focus: 0, gap: 1 } : null,
+      endBinding: bindable(newMain) ? { elementId: newMain.id, focus: 0, gap: 1 } : null,
+    } as unknown as ExcalidrawElement;
+    const bind = (el: ExcalidrawElement): ExcalidrawElement =>
+      (el.id === last.id && bindable(last)) || (el.id === newMain.id && bindable(newMain))
+        ? ({ ...el, boundElements: [...(el.boundElements ?? []), { id: arrow.id, type: "arrow" }] } as ExcalidrawElement)
+        : el;
+    const added = [...copies.map(bind), arrow];
+    api.updateScene({
+      elements: [...all.map(bind), ...added],
+      appState: {
+        selectedElementIds: Object.fromEntries(copies.map((el) => [el.id, true as const])),
+        selectedGroupIds: {},
+      },
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    });
+    added.forEach((e) => chainIdsRef.current.add(e.id));
+    chainLastRef.current = newMain.id;
+    api.scrollToContent(added, { animate: true });
+  };
+
+  /** Celý řetěz uloží jako jeden velký blok. */
+  const handleSaveChain = () => {
+    if (!api) return;
+    const els = api.getSceneElements().filter((e) => chainIdsRef.current.has(e.id));
+    if (els.length === 0) {
+      api.setToast({ message: "Nejdřív poskládej řetěz", duration: 2000 });
+      return;
+    }
+    const name = window.prompt("Název systému:", "");
+    if (!name?.trim()) return;
+    const groupId = newId();
+    const grouped = els.map((el) => ({ ...el, groupIds: [...el.groupIds, groupId] }));
+    updateBigBlocks([...bigBlocks, { id: newId(), name: name.trim(), elements: grouped, files: api.getFiles() }]);
+    api.setToast({ message: `Systém „${name.trim()}“ uložen`, duration: 2000 });
+  };
+
   /** Vloží kopii bloku doprostřed obrazovky a vybere ji. */
   const handleInsertBlock = (id: string) => {
     const block = blocks.find((b) => b.id === id);
@@ -828,6 +912,8 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
             type={activeType}
             isBuilder={!!activePage?.returnTo}
             onInsert={insertElements}
+            onChain={chainElements}
+            onSaveChain={handleSaveChain}
             bigBlocks={bigBlocks}
             onStartBigBlock={handleStartBigBlock}
             onFinishBigBlock={() => void handleFinishBigBlock()}
@@ -840,6 +926,7 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
           canSave={hasSelection}
           onSave={handleSaveBlock}
           onInsert={handleInsertBlock}
+          onInsertBuiltin={insertElements}
           onRename={(id, name) => updateBlocks(blocks.map((b) => (b.id === id ? { ...b, name } : b)))}
           onDelete={handleDeleteBlock}
         />
