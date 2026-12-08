@@ -284,3 +284,56 @@ export async function savePinned(tools: string[]) {
     console.error("Skica: uložení připnutých nástrojů selhalo.", err);
   }
 }
+
+const CUSTOM_COLOR_KEY = "skica-custom-color";
+export const DEFAULT_CUSTOM_COLOR = "#eb5e41";
+
+/** Poslední vlastní barva z výběru barvy. */
+export async function loadCustomColor(): Promise<string> {
+  try {
+    const raw = await get(CUSTOM_COLOR_KEY);
+    return typeof raw === "string" && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(raw) ? raw : DEFAULT_CUSTOM_COLOR;
+  } catch {
+    return DEFAULT_CUSTOM_COLOR;
+  }
+}
+
+export async function saveCustomColor(color: string) {
+  try {
+    await set(CUSTOM_COLOR_KEY, color);
+  } catch (err) {
+    console.error("Skica: uložení vlastní barvy selhalo.", err);
+  }
+}
+
+const BLOCKS_KEY = "skica-blocks";
+
+/** Uložený blok: prvky (i obrázky), které jde znovu vložit. */
+export type Block = { id: string; name: string; elements: readonly ExcalidrawElement[]; files: BinaryFiles };
+
+export async function loadBlocks(): Promise<Block[]> {
+  try {
+    const raw = await get(BLOCKS_KEY);
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter((b) => isObject(b) && typeof b.id === "string" && typeof b.name === "string")
+      .map((b) => {
+        const { elements, files } = sanitizeScene(b);
+        return { id: b.id as string, name: b.name as string, elements, files };
+      });
+  } catch (err) {
+    console.error("Skica: bloky nejdou načíst.", err);
+    return [];
+  }
+}
+
+export async function saveBlocks(blocks: Block[]) {
+  try {
+    await set(
+      BLOCKS_KEY,
+      blocks.map((b) => ({ id: b.id, name: b.name, elements: b.elements, files: usedFiles(b.elements, b.files) })),
+    );
+  } catch (err) {
+    console.error("Skica: uložení bloků selhalo.", err);
+  }
+}

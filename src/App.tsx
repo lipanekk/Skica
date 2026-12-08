@@ -3,6 +3,7 @@ import {
   CaptureUpdateAction,
   Excalidraw,
   FONT_FAMILY,
+  getCommonBounds,
   MainMenu,
   newElementWith,
   ROUNDNESS,
@@ -29,6 +30,9 @@ import {
   loadRadius,
   DEFAULT_RADIUS,
   loadTemplates,
+  loadBlocks,
+  saveBlocks,
+  type Block,
   newId,
   pickAppState,
   saveIndex,
@@ -43,6 +47,7 @@ import {
 } from "./storage";
 import { defaultLibraryItems } from "./botLibrary";
 import { PAGES_SIDEBAR, PagesSidebar } from "./PagesSidebar";
+import { BLOCKS_SIDEBAR, BlocksSidebar, cloneBlockElements } from "./BlocksSidebar";
 import { RadiusControl } from "./RadiusControl";
 import { ColorBar } from "./ColorBar";
 import { isShapeTool, ToolsGroup, type ShapeTool } from "./ToolsGroup";
@@ -68,6 +73,15 @@ const DOT_GAP = 32;
 
 /** Stav panelu zaoblení: zobrazený, pro které obdélníky a s jakou hodnotou. */
 type RadiusUi = { visible: boolean; ids: string; value: number; dark: boolean };
+
+const BlocksIcon = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="3" y="3" width="8" height="8" rx="1.5" />
+    <rect x="13" y="3" width="8" height="8" rx="1.5" />
+    <rect x="3" y="13" width="8" height="8" rx="1.5" />
+    <path d="M17 13v8M13 17h8" />
+  </svg>
+);
 
 const PagesIcon = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
@@ -97,6 +111,8 @@ export default function App() {
   const [activeTool, setActiveTool] = useState("selection");
   const [strokeColor, setStrokeColor] = useState("#1e1e1e");
   const [pinned, setPinned] = useState<ShapeTool[]>([]);
+  const [blocks, setBlocks] = useState<Block[]>([]);
+  const [hasSelection, setHasSelection] = useState(false);
   // Plátno Excalidraw je průhledné, barvu pozadí stránky (a tečky) kreslí vrstva pod ním.
   const bgRef = useRef("#ffffff");
   const dotsRef = useRef<HTMLDivElement>(null);
@@ -117,6 +133,7 @@ export default function App() {
 
   useEffect(() => {
     void loadPinned().then((p) => setPinned(p.filter(isShapeTool)));
+    void loadBlocks().then(setBlocks);
   }, []);
 
   const handlePinned = (next: ShapeTool[]) => {
@@ -280,6 +297,9 @@ export default function App() {
     updateDots(appState);
     setActiveTool(appState.activeTool.type);
     setStrokeColor(appState.currentItemStrokeColor);
+    setHasSelection(
+      !appState.editingTextElement && elements.some((el) => !el.isDeleted && appState.selectedElementIds[el.id]),
+    );
 
     // Právě dokončený tvar (obdélník, kosočtverec, elipsa).
     const prev = prevNewElementRef.current;
@@ -374,6 +394,52 @@ export default function App() {
 
   const activeName = index?.pages.find((p) => p.id === index.activeId)?.name ?? "";
   const openPages = () => api?.toggleSidebar({ name: PAGES_SIDEBAR });
+  const openBlocks = () => api?.toggleSidebar({ name: BLOCKS_SIDEBAR });
+
+  const updateBlocks = (next: Block[]) => {
+    setBlocks(next);
+    void saveBlocks(next);
+  };
+
+  /** Uloží vybrané prvky (i text v nich a obrázky) jako nový blok. */
+  const handleSaveBlock = () => {
+    if (!api) return;
+    const selected = api.getAppState().selectedElementIds;
+    const elements = api
+      .getSceneElements()
+      .filter((el) => selected[el.id] || (el.type === "text" && el.containerId && selected[el.containerId]));
+    if (elements.length === 0) return;
+    const name = window.prompt("Název bloku:", "");
+    if (!name?.trim()) return;
+    updateBlocks([...blocks, { id: newId(), name: name.trim(), elements, files: api.getFiles() }]);
+    api.setToast({ message: `Blok „${name.trim()}“ uložen`, duration: 2000 });
+  };
+
+  /** Vloží kopii bloku doprostřed obrazovky a vybere ji. */
+  const handleInsertBlock = (id: string) => {
+    const block = blocks.find((b) => b.id === id);
+    if (!api || !block || block.elements.length === 0) return;
+    const st = api.getAppState();
+    const [minX, minY, maxX, maxY] = getCommonBounds(block.elements);
+    const cx = -st.scrollX + st.width / 2 / st.zoom.value;
+    const cy = -st.scrollY + st.height / 2 / st.zoom.value;
+    const copies = cloneBlockElements(block.elements, cx - (minX + maxX) / 2, cy - (minY + maxY) / 2);
+    api.addFiles(Object.values(block.files));
+    api.updateScene({
+      elements: [...api.getSceneElementsIncludingDeleted(), ...copies],
+      appState: {
+        selectedElementIds: Object.fromEntries(copies.map((el) => [el.id, true as const])),
+        selectedGroupIds: {},
+      },
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    });
+  };
+
+  const handleDeleteBlock = (id: string) => {
+    const b = blocks.find((x) => x.id === id);
+    if (!window.confirm(`Opravdu smazat blok „${b?.name}“?`)) return;
+    updateBlocks(blocks.filter((x) => x.id !== id));
+  };
 
   return (
     <div className="skica-app">
@@ -393,6 +459,10 @@ export default function App() {
               <button type="button" className="skica-pages-button" title="Stránky a šablony" onClick={openPages}>
                 <PagesIcon />
                 <span className="skica-pages-button__name">{activeName}</span>
+              </button>
+              <button type="button" className="skica-pages-button" title="Bloky" onClick={openBlocks}>
+                <BlocksIcon />
+                <span className="skica-pages-button__name">Bloky</span>
               </button>
               <button
                 type="button"
@@ -422,6 +492,9 @@ export default function App() {
           <MainMenu.Item icon={<PagesIcon />} onSelect={openPages}>
             Stránky a šablony
           </MainMenu.Item>
+          <MainMenu.Item icon={<BlocksIcon />} onSelect={openBlocks}>
+            Bloky
+          </MainMenu.Item>
           <MainMenu.Separator />
           <MainMenu.DefaultItems.LoadScene />
           <MainMenu.DefaultItems.SaveToActiveFile />
@@ -449,6 +522,14 @@ export default function App() {
             onDeleteTemplate={handleDeleteTemplate}
           />
         )}
+        <BlocksSidebar
+          blocks={blocks}
+          canSave={hasSelection}
+          onSave={handleSaveBlock}
+          onInsert={handleInsertBlock}
+          onRename={(id, name) => updateBlocks(blocks.map((b) => (b.id === id ? { ...b, name } : b)))}
+          onDelete={handleDeleteBlock}
+        />
       </Excalidraw>
       <ToolsGroup
         activeTool={activeTool}
@@ -458,6 +539,16 @@ export default function App() {
         onPinnedChange={handlePinned}
       />
       <ColorBar value={strokeColor} dark={radiusUi.dark} onChange={handleColor} />
+      {hasSelection && (
+        <button
+          type="button"
+          className={`skica-save-block${radiusUi.visible ? " is-raised" : ""}${radiusUi.dark ? " is-dark" : ""}`}
+          onClick={handleSaveBlock}
+        >
+          <BlocksIcon />
+          Uložit jako blok
+        </button>
+      )}
       {radiusUi.visible && <RadiusControl value={radiusUi.value} dark={radiusUi.dark} onChange={handleRadius} />}
     </div>
   );
