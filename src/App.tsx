@@ -48,6 +48,7 @@ import {
 import { defaultLibraryItems } from "./botLibrary";
 import { PAGES_SIDEBAR, PagesSidebar } from "./PagesSidebar";
 import { ShapeExtras, type ExtrasTarget } from "./ShapeExtras";
+import { TextControls, type TextTarget } from "./TextControls";
 import { BLOCKS_SIDEBAR, BlocksSidebar, cloneBlockElements } from "./BlocksSidebar";
 import { RadiusControl } from "./RadiusControl";
 import { ColorBar } from "./ColorBar";
@@ -115,6 +116,7 @@ export default function App() {
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [hasSelection, setHasSelection] = useState(false);
   const [extrasTarget, setExtrasTarget] = useState<ExtrasTarget | null>(null);
+  const [textTarget, setTextTarget] = useState<TextTarget | null>(null);
   // Plátno Excalidraw je průhledné, barvu pozadí stránky (a tečky) kreslí vrstva pod ním.
   const bgRef = useRef("#ffffff");
   const dotsRef = useRef<HTMLDivElement>(null);
@@ -313,16 +315,27 @@ export default function App() {
         (el) => el.id === shape.id || el.id === boundText?.id || el.customData?.skicaIconFor === shape.id,
       );
     const nextTarget: ExtrasTarget | null = onlyShape
-      ? {
-          id: shape.id,
-          fontFamily: boundText?.type === "text" ? boundText.fontFamily : appState.currentItemFontFamily,
-          hasText: !!boundText,
-        }
+      ? { id: shape.id, hasText: !!boundText }
       : null;
     setExtrasTarget((cur) =>
-      cur?.id === nextTarget?.id && cur?.fontFamily === nextTarget?.fontFamily && cur?.hasText === nextTarget?.hasText
+      cur?.id === nextTarget?.id && cur?.hasText === nextTarget?.hasText
         ? cur
         : nextTarget,
+    );
+
+    // Písmo a velikost: první vybraný text (i text ve vybraném tvaru), jinak výchozí pro nový text.
+    const selText = elements.find(
+      (el) =>
+        !el.isDeleted &&
+        el.type === "text" &&
+        (appState.selectedElementIds[el.id] || (el.containerId && appState.selectedElementIds[el.containerId])),
+    );
+    const nextText: TextTarget =
+      selText?.type === "text"
+        ? { fontFamily: selText.fontFamily, fontSize: selText.fontSize }
+        : { fontFamily: appState.currentItemFontFamily, fontSize: appState.currentItemFontSize };
+    setTextTarget((cur) =>
+      cur?.fontFamily === nextText.fontFamily && cur?.fontSize === nextText.fontSize ? cur : nextText,
     );
 
     setHasSelection(
@@ -560,6 +573,7 @@ export default function App() {
         />
       </Excalidraw>
       <ShapeExtras api={api} target={extrasTarget} />
+      <TextControls api={api} target={textTarget} />
       <ToolsGroup
         activeTool={activeTool}
         pinned={pinned}

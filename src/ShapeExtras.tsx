@@ -1,13 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import {
-  CaptureUpdateAction,
-  convertToExcalidrawElements,
-  FONT_FAMILY,
-  restoreElements,
-} from "@excalidraw/excalidraw";
+import { CaptureUpdateAction, convertToExcalidrawElements } from "@excalidraw/excalidraw";
 import type { BinaryFileData, DataURL, ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
-import type { ExcalidrawElement, ExcalidrawTextElement, FileId } from "@excalidraw/excalidraw/element/types";
+import type { ExcalidrawElement, FileId } from "@excalidraw/excalidraw/element/types";
 import { newId } from "./storage";
 
 /** Vestavěné ikony (vnitřek SVG 24×24, kreslené čarou). */
@@ -44,16 +39,6 @@ const ICONS: { name: string; svg: string }[] = [
   { name: "Info", svg: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>' },
 ];
 
-/** Písma k výběru (Excalidraw je umí načíst). */
-const FONTS: { name: string; family: number; css: string }[] = [
-  { name: "Ručně psané", family: FONT_FAMILY.Excalifont, css: "Excalifont" },
-  { name: "Normální", family: FONT_FAMILY.Nunito, css: "Nunito" },
-  { name: "Lilita One", family: FONT_FAMILY["Lilita One"], css: "Lilita One" },
-  { name: "Comic Shanns", family: FONT_FAMILY["Comic Shanns"], css: "Comic Shanns" },
-  { name: "Liberation Sans", family: FONT_FAMILY["Liberation Sans"], css: "Liberation Sans" },
-  { name: "Kód", family: FONT_FAMILY.Cascadia, css: "Cascadia" },
-];
-
 const svgDataUrl = (inner: string, color: string) =>
   `data:image/svg+xml;base64,${btoa(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="96" height="96" fill="none" stroke="${color}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`,
@@ -76,7 +61,7 @@ const imageRatio = (src: string) =>
   });
 
 /** Vybraný tvar, pro který se ukazuje sekce. */
-export type ExtrasTarget = { id: string; fontFamily: number; hasText: boolean };
+export type ExtrasTarget = { id: string; hasText: boolean };
 
 type Props = {
   api: ExcalidrawImperativeAPI | null;
@@ -85,7 +70,7 @@ type Props = {
 
 /**
  * Sekce v panelu vlastností vybraného tvaru: přidat ikonu (vestavěnou nebo vlastní obrázek),
- * přidat / upravit text a vybrat písmo textu.
+ * přidat / upravit text.
  */
 export function ShapeExtras({ api, target }: Props) {
   const [host] = useState(() => {
@@ -191,26 +176,6 @@ export function ShapeExtras({ api, target }: Props) {
     );
   };
 
-  /** Písmo textu v tvaru (a výchozí písmo pro nový text). */
-  const setFont = (family: number) => {
-    const all = api.getSceneElementsIncludingDeleted();
-    const text = all.find(
-      (el) => !el.isDeleted && el.type === "text" && el.containerId === target.id,
-    );
-    const container = all.find((el) => el.id === target.id);
-    let updated = new Map<string, ExcalidrawElement>();
-    if (text && container) {
-      // Přepočítat velikost textu pro nové písmo.
-      const fixed = restoreElements([container, { ...(text as ExcalidrawTextElement), fontFamily: family as ExcalidrawTextElement["fontFamily"] }], null, { refreshDimensions: true });
-      updated = new Map(fixed.map((el) => [el.id, el]));
-    }
-    api.updateScene({
-      elements: all.map((el) => updated.get(el.id) ?? el),
-      appState: { currentItemFontFamily: family },
-      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
-    });
-  };
-
   return createPortal(
     <>
       <fieldset>
@@ -264,23 +229,6 @@ export function ShapeExtras({ api, target }: Props) {
             />
           </div>
         )}
-      </fieldset>
-      <fieldset>
-        <legend>Písmo textu</legend>
-        <div className="skica-extras__fonts">
-          {FONTS.map((f) => (
-            <button
-              key={f.family}
-              type="button"
-              className={`skica-extras__font${target.fontFamily === f.family ? " is-active" : ""}`}
-              style={{ fontFamily: `"${f.css}", sans-serif` }}
-              title={f.name}
-              onClick={() => setFont(f.family)}
-            >
-              {f.name}
-            </button>
-          ))}
-        </div>
       </fieldset>
     </>,
     host,
