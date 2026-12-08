@@ -205,6 +205,7 @@ export function TextControls({ api, target }: Props) {
           <label className="skica-size__input">
             <input
               type="number"
+              inputMode="numeric"
               min={MIN_SIZE}
               max={MAX_SIZE}
               ref={inputRef}

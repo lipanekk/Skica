@@ -1209,3 +1209,171 @@ body,
   font-size: 0.9375rem;
   opacity: 0.6;
 }
+
+/* ---------- iPad / Apple Pencil ---------- */
+/* Safe-area (výřez, indikátor plochy); na PC je env() 0, nic se nemění. */
+.skica-app .excalidraw .App-menu_bottom {
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+
+.skica-save-block {
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 730px) {
+  .skica-save-block {
+    bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.skica-sidebar__body {
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+
+.skica-home {
+  padding: max(2rem, env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px))
+    max(2rem, env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left, 0px));
+}
+
+/* Jen dotykové zařízení (prst / tužka jako hlavní ovládání) – myš a klávesnice na PC beze změny. */
+@media (pointer: coarse) {
+  /* Bez pružení stránky, pull-to-refresh a zoomu dvojitým klepnutím (plátno má touch-action: none z Excalidraw). */
+  html,
+  body {
+    overscroll-behavior: none;
+    touch-action: manipulation;
+  }
+
+  .skica-home,
+  .skica-sidebar__body {
+    overscroll-behavior: contain;
+  }
+
+  /* Dlouhý stisk na ovládání neoznačí text ani neotevře nabídku iOS. Textová pole zůstávají (kvůli Scribble). */
+  body {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  input,
+  textarea,
+  [contenteditable="true"] {
+    -webkit-touch-callout: default;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  /* Dotykové cíle aspoň 44 px. */
+  .excalidraw {
+    --default-button-size: 2.75rem;
+    --lg-button-size: 2.75rem;
+  }
+
+  /* Na výšku se pravá tlačítka nevejdou vedle lišty – zalomí se do dalšího řádku. */
+  .skica-app .excalidraw .layer-ui__wrapper__top-right,
+  .skica-top-right {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .skica-theme-button,
+  .skica-pages-button,
+  .skica-tool {
+    min-width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .skica-icon-btn,
+  .skica-home__icon {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .skica-list__item,
+  .skica-list__name,
+  .skica-small-btn,
+  .skica-btn,
+  .skica-input,
+  .skica-segmented__btn,
+  .skica-toggle,
+  .skica-save-block,
+  .skica-home__back,
+  .skica-home__secondary,
+  .skica-font-select,
+  .skica-font-list__item,
+  .skica-extras__btn,
+  .skica-extras__upload {
+    min-height: 2.75rem;
+  }
+
+  .skica-extras__btn,
+  .skica-extras__upload,
+  .skica-font-select {
+    height: 2.75rem;
+  }
+
+  .skica-extras__icons {
+    grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr));
+  }
+
+  .skica-size {
+    grid-template-columns: 1fr repeat(3, 2.75rem);
+  }
+
+  .skica-size__input,
+  .skica-size__btn {
+    height: 2.75rem;
+  }
+
+  .skica-size__btn {
+    width: 2.75rem;
+  }
+
+  .skica-colors__swatch {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .skica-picker__dropper {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  /* Posuvníky výběru barvy: tenký pruh, ale plocha pro prst 44 px. */
+  .skica-picker__sliders {
+    gap: 2rem;
+  }
+
+  .skica-picker__slider::before {
+    content: "";
+    position: absolute;
+    inset: -1rem 0;
+  }
+
+  .skica-radius input[type="range"] {
+    height: 2.75rem;
+  }
+
+  /* Průhlednost z Excalidraw: plocha 44 px, viditelná dráha zůstane 4 px (pozadí nastavuje Excalidraw inline). */
+  .skica-app .excalidraw .range-input {
+    height: 2.75rem;
+    background-size: 100% 4px !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+  }
+
+  .skica-app .excalidraw .range-wrapper {
+    padding-top: 0;
+    padding-bottom: 1.25rem;
+  }
+
+  .skica-picker__input {
+    min-height: 2.75rem;
+  }
+
+  .skica-toggle input {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+}

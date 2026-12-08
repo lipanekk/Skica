@@ -58,6 +58,8 @@ function useDrag(onMove: (x: number, y: number) => void, onEnd: () => void) {
       if (e.currentTarget.hasPointerCapture(e.pointerId)) move(e);
     },
     onPointerUp: onEnd,
+    // Dotyk přerušený systémem (gesto) – potvrdit, co je nastavené.
+    onPointerCancel: onEnd,
   };
 }
 

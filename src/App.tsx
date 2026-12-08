@@ -81,6 +81,12 @@ const roundnessFor = (radius: number): ExcalidrawElement["roundness"] =>
 /** Rozestup teček na pozadí (v jednotkách plátna). */
 const DOT_GAP = 32;
 
+/**
+ * Pen mode Excalidraw (tužka kreslí, prst jen vybírá a dvěma prsty posouvá / zoomuje) se zapne sám
+ * při prvním dotyku tužkou. Pamatuje se tu, aby platil i po návratu do projektu a otevření dalšího sešitu.
+ */
+let penState: Pick<AppState, "penMode" | "penDetected"> = { penMode: false, penDetected: false };
+
 /** Stav panelu zaoblení: zobrazený, pro které obdélníky a s jakou hodnotou. */
 type RadiusUi = { visible: boolean; ids: string; value: number; dark: boolean };
 
@@ -314,6 +320,7 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
         appState: {
           ...scene.appState,
           ...CLEAN_STYLE,
+          ...penState,
           viewBackgroundColor: "transparent",
           currentItemRoundness: radius > 0 ? "round" : "sharp",
         },
@@ -455,6 +462,7 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
       api?.updateScene({ appState: { viewBackgroundColor: "transparent" } });
     }
     updateDots(appState);
+    if (appState.penDetected) penState = { penMode: appState.penMode, penDetected: true };
     setActiveTool(appState.activeTool.type);
     // Sekce „Ikona a text“: vybraný je právě jeden tvar (spolu s jeho textem a ikonou).
     const selected = elements.filter((el) => !el.isDeleted && appState.selectedElementIds[el.id]);
