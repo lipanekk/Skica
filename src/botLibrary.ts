@@ -1,8 +1,9 @@
 import { convertToExcalidrawElements, FONT_FAMILY } from "@excalidraw/excalidraw";
 import type { LibraryItem } from "@excalidraw/excalidraw/types";
+import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { ExcalidrawElementSkeleton } from "@excalidraw/excalidraw/data/transform";
 
-type BotStyle = {
+export type BotStyle = {
   id: string;
   name: string;
   stroke: string;
@@ -10,24 +11,32 @@ type BotStyle = {
   accent: string;
 };
 
-const BOTS: BotStyle[] = [
+export const BOTS: BotStyle[] = [
   { id: "claude", name: "Claude", stroke: "#c15f3c", background: "#fbeee8", accent: "#d97757" },
   { id: "grok", name: "Grok", stroke: "#1e1e1e", background: "#f1f3f5", accent: "#1e1e1e" },
   { id: "bot", name: "Bot", stroke: "#4263eb", background: "#edf2ff", accent: "#5c7cfa" },
+  { id: "gemini", name: "Gemini", stroke: "#1a73e8", background: "#e8f0fe", accent: "#4285f4" },
+  { id: "notebooklm", name: "NotebookLM", stroke: "#3c4043", background: "#f1f3f4", accent: "#5f6368" },
+  { id: "obsidian", name: "Obsidian", stroke: "#6d28d9", background: "#f3e8ff", accent: "#8b5cf6" },
 ];
 
 const flat = { roughness: 0, strokeWidth: 1, fillStyle: "solid" } as const;
 
-/** Kartička bota: obdélník, ikona robota a název. Vše je seskupené. */
-function botCard(bot: BotStyle): LibraryItem {
+/** Prvky kartičky bota: obdélník, ikona robota, název a volitelně připsaný text pod ním. Vše je seskupené. */
+export function botCardElements(bot: BotStyle, note = ""): ExcalidrawElement[] {
+  const lines = note.trim() ? note.trim().split("\n").length : 0;
+  const height = lines > 0 ? Math.max(64, 44 + lines * 18 + 8) : 64;
+  // Delší připsaný text rozšíří kartičku (přibližně 7,5 px na znak při 14 px).
+  const longest = lines > 0 ? Math.max(...note.trim().split("\n").map((l) => l.length)) : 0;
+  const width = Math.max(200, Math.ceil(62 + longest * 7.5 + 16));
   const skeleton: ExcalidrawElementSkeleton[] = [
     // karta
     {
       type: "rectangle",
       x: 0,
       y: 0,
-      width: 200,
-      height: 64,
+      width,
+      height,
       strokeColor: bot.stroke,
       backgroundColor: bot.background,
       roundness: { type: 3 },
@@ -55,7 +64,7 @@ function botCard(bot: BotStyle): LibraryItem {
     {
       type: "text",
       x: 62,
-      y: 20,
+      y: lines > 0 ? 10 : 20,
       text: bot.name,
       fontSize: 20,
       fontFamily: FONT_FAMILY.Nunito,
@@ -63,13 +72,29 @@ function botCard(bot: BotStyle): LibraryItem {
       roughness: 0,
     },
   ];
+  if (lines > 0) {
+    skeleton.push({
+      type: "text",
+      x: 62,
+      y: 40,
+      text: note.trim(),
+      fontSize: 14,
+      fontFamily: FONT_FAMILY.Nunito,
+      strokeColor: "#495057",
+      roughness: 0,
+    });
+  }
 
   const groupId = `skica-bot-group-${bot.id}`;
-  const elements = convertToExcalidrawElements(skeleton).map((el) => ({
+  return convertToExcalidrawElements(skeleton).map((el) => ({
     ...el,
     groupIds: [groupId],
   }));
+}
 
+/** Kartička bota jako položka knihovny. */
+function botCard(bot: BotStyle): LibraryItem {
+  const elements = botCardElements(bot);
   return {
     id: `skica-bot-${bot.id}`,
     status: "unpublished",

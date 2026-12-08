@@ -30,11 +30,16 @@ Dělej jen to, co je zadané. Nic navíc nepřidávej (funkce, knihovny, refakto
   a velikost v px + tlačítka S 16 / M 20 / L 28; funguje i během psaní textu
 - `src/BlocksSidebar.tsx` – panel Bloky: uložit výběr jako blok (i s obrázky), vložit kopii doprostřed obrazovky, přejmenovat, smazat;
   tlačítko „Uložit jako blok“ dole uprostřed, když je něco vybrané; panel se otevře tlačítkem Bloky vpravo nahoře / v menu ☰
-- `src/PagesSidebar.tsx` – postranní panel: seznam stránek (přepnout, přejmenovat, smazat, nová) a šablony
+- `src/PagesSidebar.tsx` – postranní panel: seznam stránek (přepnout, přejmenovat, smazat, nová + výběr druhu) a šablony
+- Druh stránky (`type`): whiteboard (bez panelu), appmaker, systemmaker – liší se jen speciálním panelem vpravo
+  (tlačítko vpravo nahoře / v menu ☰)
+- `src/MakerSidebar.tsx` – speciální panel: appmaker (Velikost rámu, Tlačítka + Stín), systemmaker (Bloky s ikonou
+  s připsaným textem, Velké bloky, „Přidat velký blok“ → pomocná stránka s `returnTo` → „Přidat blok“ uloží a vrátí se)
+- `src/makers.ts` – rámy zařízení (px, na výšku/na šířku), typy tlačítek, hotové velké bloky (flowchart zleva doprava)
 - `src/RadiusControl.tsx` – posuvník „Zaoblení“ v panelu vlastností místo sekce „Hrany“ (obdélník, kosočtverec, obrázek; u čáry zůstává „Hrany“ = rovná/zakřivená)
-- `src/botLibrary.ts` – výchozí položky knihovny: kartičky Claude, Grok, Bot
+- `src/botLibrary.ts` – kartičky Claude, Grok, Bot, Gemini, NotebookLM, Obsidian (výchozí knihovna + bloky s ikonou)
 - `src/storage.ts` – IndexedDB: seznam stránek (`skica-pages`), každá stránka zvlášť (`skica-page:<id>`: prvky,
-  obrázky, barva pozadí, scroll, zoom), šablony (`skica-templates`), knihovna (`skica-library`), zaoblení (`skica-radius`), připnuté nástroje (`skica-pinned-tools`), vlastní barva (`skica-custom-color`), bloky (`skica-blocks`);
+  obrázky, barva pozadí, scroll, zoom), šablony (`skica-templates`), knihovna (`skica-library`), zaoblení (`skica-radius`), připnuté nástroje (`skica-pinned-tools`), vlastní barva (`skica-custom-color`), bloky (`skica-blocks`), velké bloky (`skica-big-blocks`); stránka bez `type` = whiteboard;
   zpoždění 500 ms; poškozená data → prázdné plátno; stará data z první verze se převedou na „Stránka 1“
 - `src/index.css` – plátno přes celou obrazovku
 - `vite.config.ts` – `base` = `/<název-repa>/`

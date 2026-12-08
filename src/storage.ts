@@ -20,7 +20,12 @@ const LEGACY_FILES_KEY = "skica-files";
 /** Ukládá se jen tahle část appState. */
 export type SavedAppState = Pick<AppState, "viewBackgroundColor" | "scrollX" | "scrollY" | "zoom">;
 
-export type PageMeta = { id: string; name: string };
+/** Druh stránky: liší se jen speciálním panelem vpravo. */
+export type PageType = "whiteboard" | "appmaker" | "systemmaker";
+export const PAGE_TYPES: PageType[] = ["whiteboard", "appmaker", "systemmaker"];
+
+/** `returnTo` = stránka pro skládání velkého bloku; po „Přidat blok“ se vrátí na tuto stránku. */
+export type PageMeta = { id: string; name: string; type: PageType; returnTo?: string };
 export type PagesIndex = { pages: PageMeta[]; activeId: string };
 
 export type SceneData = {
@@ -100,8 +105,14 @@ function sanitizeScene(raw: unknown, rawFiles?: unknown): SceneData {
 function sanitizeIndex(raw: unknown): PagesIndex | null {
   if (!isObject(raw) || !Array.isArray(raw.pages)) return null;
   const pages = raw.pages
-    .filter((p): p is PageMeta => isObject(p) && typeof p.id === "string" && typeof p.name === "string")
-    .map((p) => ({ id: p.id, name: p.name }));
+    .filter((p) => isObject(p) && typeof p.id === "string" && typeof p.name === "string")
+    .map((p): PageMeta => {
+      // Stará data bez `type` = whiteboard.
+      const type = PAGE_TYPES.includes(p.type as PageType) ? (p.type as PageType) : "whiteboard";
+      const meta: PageMeta = { id: p.id as string, name: p.name as string, type };
+      if (typeof p.returnTo === "string") meta.returnTo = p.returnTo;
+      return meta;
+    });
   if (pages.length === 0) return null;
   const activeId =
     typeof raw.activeId === "string" && pages.some((p) => p.id === raw.activeId)
@@ -119,7 +130,7 @@ export async function loadIndex(): Promise<PagesIndex> {
     console.error("Skica: seznam stránek nejde načíst.", err);
   }
 
-  const first: PageMeta = { id: newId(), name: "Stránka 1" };
+  const first: PageMeta = { id: newId(), name: "Stránka 1", type: "whiteboard" };
   let scene = emptyScene();
   try {
     const [legacy, legacyFiles] = await Promise.all([get(LEGACY_SCENE_KEY), get(LEGACY_FILES_KEY)]);
@@ -307,13 +318,14 @@ export async function saveCustomColor(color: string) {
 }
 
 const BLOCKS_KEY = "skica-blocks";
+const BIG_BLOCKS_KEY = "skica-big-blocks";
 
 /** Uložený blok: prvky (i obrázky), které jde znovu vložit. */
 export type Block = { id: string; name: string; elements: readonly ExcalidrawElement[]; files: BinaryFiles };
 
-export async function loadBlocks(): Promise<Block[]> {
+async function readBlocks(key: string): Promise<Block[]> {
   try {
-    const raw = await get(BLOCKS_KEY);
+    const raw = await get(key);
     if (!Array.isArray(raw)) return [];
     return raw
       .filter((b) => isObject(b) && typeof b.id === "string" && typeof b.name === "string")
@@ -327,13 +339,20 @@ export async function loadBlocks(): Promise<Block[]> {
   }
 }
 
-export async function saveBlocks(blocks: Block[]) {
+async function writeBlocks(key: string, blocks: Block[]) {
   try {
     await set(
-      BLOCKS_KEY,
+      key,
       blocks.map((b) => ({ id: b.id, name: b.name, elements: b.elements, files: usedFiles(b.elements, b.files) })),
     );
   } catch (err) {
     console.error("Skica: uložení bloků selhalo.", err);
   }
 }
+
+export const loadBlocks = () => readBlocks(BLOCKS_KEY);
+export const saveBlocks = (blocks: Block[]) => writeBlocks(BLOCKS_KEY, blocks);
+
+/** Velké bloky (systemmaker), které si uživatel poskládal sám. */
+export const loadBigBlocks = () => readBlocks(BIG_BLOCKS_KEY);
+export const saveBigBlocks = (blocks: Block[]) => writeBlocks(BIG_BLOCKS_KEY, blocks);

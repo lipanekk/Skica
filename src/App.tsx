@@ -29,7 +29,10 @@ import {
   loadTemplates,
   loadBlocks,
   saveBlocks,
+  loadBigBlocks,
+  saveBigBlocks,
   type Block,
+  type PageType,
   newId,
   pickAppState,
   saveIndex,
@@ -47,6 +50,7 @@ import { PAGES_SIDEBAR, PagesSidebar } from "./PagesSidebar";
 import { ShapeExtras, type ExtrasTarget } from "./ShapeExtras";
 import { TextControls, type TextTarget } from "./TextControls";
 import { BLOCKS_SIDEBAR, BlocksSidebar, cloneBlockElements } from "./BlocksSidebar";
+import { MAKER_SIDEBAR, MAKER_TITLES, MakerSidebar } from "./MakerSidebar";
 import { RadiusControl } from "./RadiusControl";
 import { ColorBar, type ColorKind } from "./ColorBar";
 import { isShapeTool, ToolsGroup, type ShapeTool } from "./ToolsGroup";
@@ -85,6 +89,13 @@ const BlocksIcon = () => (
   </svg>
 );
 
+const MakerIcon = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="3" y="3" width="18" height="18" rx="2" />
+    <path d="M15 3v18" />
+  </svg>
+);
+
 const PagesIcon = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
     <rect x="7" y="3" width="13" height="15" rx="2" />
@@ -115,6 +126,7 @@ export default function App() {
   const [bgColor, setBgColor] = useState("transparent");
   const [pinned, setPinned] = useState<ShapeTool[]>([]);
   const [blocks, setBlocks] = useState<Block[]>([]);
+  const [bigBlocks, setBigBlocks] = useState<Block[]>([]);
   const [hasSelection, setHasSelection] = useState(false);
   const [extrasTarget, setExtrasTarget] = useState<ExtrasTarget | null>(null);
   const [textTarget, setTextTarget] = useState<TextTarget | null>(null);
@@ -139,6 +151,7 @@ export default function App() {
   useEffect(() => {
     void loadPinned().then((p) => setPinned(p.filter(isShapeTool)));
     void loadBlocks().then(setBlocks);
+    void loadBigBlocks().then(setBigBlocks);
   }, []);
 
   const handlePinned = (next: ShapeTool[]) => {
@@ -212,25 +225,32 @@ export default function App() {
       activeIdRef.current = id;
       updateIndex({ ...idx, activeId: id });
       showScene(scene);
+      // Whiteboard nemá speciální panel – otevřený panel zavřít.
+      const type = idx.pages.find((p) => p.id === id)?.type ?? "whiteboard";
+      if (type === "whiteboard" && api.getAppState().openSidebar?.name === MAKER_SIDEBAR) {
+        api.updateScene({ appState: { openSidebar: null } });
+      }
     },
     [api, saver, showScene, updateIndex],
   );
 
   /** Založí novou stránku s danou scénou a přepne na ni. */
   const addPage = useCallback(
-    async (name: string, scene: SceneData) => {
+    async (name: string, scene: SceneData, type: PageType = "whiteboard", returnTo?: string) => {
       const idx = indexRef.current;
       if (!idx) return;
       const id = newId();
       await writePage(id, scene);
-      await switchTo(id, { ...idx, pages: [...idx.pages, { id, name }] });
+      await switchTo(id, { ...idx, pages: [...idx.pages, { id, name, type, ...(returnTo ? { returnTo } : {}) }] });
+      // Nová stránka appmaker / systemmaker rovnou ukáže svůj panel.
+      if (type !== "whiteboard") api?.toggleSidebar({ name: MAKER_SIDEBAR, force: true });
     },
-    [switchTo],
+    [api, switchTo],
   );
 
-  const handleAdd = () => {
+  const handleAdd = (type: PageType) => {
     const count = indexRef.current?.pages.length ?? 0;
-    void addPage(`Stránka ${count + 1}`, emptyScene());
+    void addPage(`Stránka ${count + 1}`, emptyScene(), type);
   };
 
   const handleRename = (id: string, name: string) => {
@@ -450,7 +470,10 @@ export default function App() {
     });
   };
 
-  const activeName = index?.pages.find((p) => p.id === index.activeId)?.name ?? "";
+  const activePage = index?.pages.find((p) => p.id === index.activeId);
+  const activeName = activePage?.name ?? "";
+  const activeType = activePage?.type ?? "whiteboard";
+  const openMaker = () => api?.toggleSidebar({ name: MAKER_SIDEBAR });
   const openPages = () => api?.toggleSidebar({ name: PAGES_SIDEBAR });
   const openBlocks = () => api?.toggleSidebar({ name: BLOCKS_SIDEBAR });
 
@@ -473,16 +496,15 @@ export default function App() {
     api.setToast({ message: `Blok „${name.trim()}“ uložen`, duration: 2000 });
   };
 
-  /** Vloží kopii bloku doprostřed obrazovky a vybere ji. */
-  const handleInsertBlock = (id: string) => {
-    const block = blocks.find((b) => b.id === id);
-    if (!api || !block || block.elements.length === 0) return;
+  /** Vloží kopii prvků doprostřed obrazovky a vybere ji (bloky, rámy, tlačítka, velké bloky). */
+  const insertElements = (elements: readonly ExcalidrawElement[], files: BinaryFiles = {}) => {
+    if (!api || elements.length === 0) return;
     const st = api.getAppState();
-    const [minX, minY, maxX, maxY] = getCommonBounds(block.elements);
+    const [minX, minY, maxX, maxY] = getCommonBounds(elements);
     const cx = -st.scrollX + st.width / 2 / st.zoom.value;
     const cy = -st.scrollY + st.height / 2 / st.zoom.value;
-    const copies = cloneBlockElements(block.elements, cx - (minX + maxX) / 2, cy - (minY + maxY) / 2);
-    api.addFiles(Object.values(block.files));
+    const copies = cloneBlockElements(elements, cx - (minX + maxX) / 2, cy - (minY + maxY) / 2);
+    api.addFiles(Object.values(files));
     api.updateScene({
       elements: [...api.getSceneElementsIncludingDeleted(), ...copies],
       appState: {
@@ -491,6 +513,62 @@ export default function App() {
       },
       captureUpdate: CaptureUpdateAction.IMMEDIATELY,
     });
+  };
+
+  /** Vloží kopii bloku doprostřed obrazovky a vybere ji. */
+  const handleInsertBlock = (id: string) => {
+    const block = blocks.find((b) => b.id === id);
+    if (block) insertElements(block.elements, block.files);
+  };
+
+  const updateBigBlocks = (next: Block[]) => {
+    setBigBlocks(next);
+    void saveBigBlocks(next);
+  };
+
+  /** „Přidat velký blok“: nová prázdná stránka pro skládání, pamatuje si, odkud se přišlo. */
+  const handleStartBigBlock = () => {
+    const from = activeIdRef.current;
+    if (!from) return;
+    void addPage("Nový velký blok", emptyScene(), "systemmaker", from);
+  };
+
+  /** „Přidat blok“: celá stránka se uloží jako velký blok, návrat na původní stránku, pomocná stránka se smaže. */
+  const handleFinishBigBlock = async () => {
+    const idx = indexRef.current;
+    const builderId = activeIdRef.current;
+    const builder = idx?.pages.find((p) => p.id === builderId);
+    if (!api || !idx || !builderId || !builder?.returnTo) return;
+    const elements = api.getSceneElements();
+    if (elements.length === 0) {
+      api.setToast({ message: "Nejdřív něco poskládej", duration: 2000 });
+      return;
+    }
+    const name = window.prompt("Název velkého bloku:", "");
+    if (!name?.trim()) return;
+    // Celý blok jako jedna skupina, aby se po vložení posouval vcelku.
+    const groupId = newId();
+    const grouped = elements.map((el) => ({ ...el, groupIds: [...el.groupIds, groupId] }));
+    updateBigBlocks([...bigBlocks, { id: newId(), name: name.trim(), elements: grouped, files: api.getFiles() }]);
+
+    const pages = idx.pages.filter((p) => p.id !== builderId);
+    const back = pages.some((p) => p.id === builder.returnTo) ? builder.returnTo : pages[0]?.id;
+    if (!back) return;
+    await saver.flush();
+    // Pomocnou stránku už neukládat.
+    activeIdRef.current = null;
+    await switchTo(back, { pages, activeId: back });
+    await deletePage(builderId);
+    api.setToast({ message: `Velký blok „${name.trim()}“ přidán`, duration: 2000 });
+    if (pages.find((p) => p.id === back)?.type === "systemmaker") {
+      api.toggleSidebar({ name: MAKER_SIDEBAR, force: true });
+    }
+  };
+
+  const handleDeleteBigBlock = (id: string) => {
+    const b = bigBlocks.find((x) => x.id === id);
+    if (!window.confirm(`Opravdu smazat velký blok „${b?.name}“?`)) return;
+    updateBigBlocks(bigBlocks.filter((x) => x.id !== id));
   };
 
   const handleDeleteBlock = (id: string) => {
@@ -518,6 +596,12 @@ export default function App() {
                 <PagesIcon />
                 <span className="skica-pages-button__name">{activeName}</span>
               </button>
+              {activeType !== "whiteboard" && (
+                <button type="button" className="skica-pages-button" title={MAKER_TITLES[activeType]} onClick={openMaker}>
+                  <MakerIcon />
+                  <span className="skica-pages-button__name">{MAKER_TITLES[activeType]}</span>
+                </button>
+              )}
               <button type="button" className="skica-pages-button" title="Bloky" onClick={openBlocks}>
                 <BlocksIcon />
                 <span className="skica-pages-button__name">Bloky</span>
@@ -550,6 +634,11 @@ export default function App() {
           <MainMenu.Item icon={<PagesIcon />} onSelect={openPages}>
             Stránky a šablony
           </MainMenu.Item>
+          {activeType !== "whiteboard" && (
+            <MainMenu.Item icon={<MakerIcon />} onSelect={openMaker}>
+              {MAKER_TITLES[activeType]}
+            </MainMenu.Item>
+          )}
           <MainMenu.Item icon={<BlocksIcon />} onSelect={openBlocks}>
             Bloky
           </MainMenu.Item>
@@ -578,6 +667,18 @@ export default function App() {
             onSaveTemplate={handleSaveTemplate}
             onUseTemplate={handleUseTemplate}
             onDeleteTemplate={handleDeleteTemplate}
+          />
+        )}
+        {activeType !== "whiteboard" && (
+          <MakerSidebar
+            type={activeType}
+            isBuilder={!!activePage?.returnTo}
+            onInsert={insertElements}
+            bigBlocks={bigBlocks}
+            onStartBigBlock={handleStartBigBlock}
+            onFinishBigBlock={() => void handleFinishBigBlock()}
+            onRenameBigBlock={(id, name) => updateBigBlocks(bigBlocks.map((b) => (b.id === id ? { ...b, name } : b)))}
+            onDeleteBigBlock={handleDeleteBigBlock}
           />
         )}
         <BlocksSidebar
