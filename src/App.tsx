@@ -15,10 +15,7 @@ import type {
   ExcalidrawImperativeAPI,
   ExcalidrawInitialDataState,
 } from "@excalidraw/excalidraw/types";
-import type {
-  ExcalidrawElement,
-  ExcalidrawRectangleElement,
-} from "@excalidraw/excalidraw/element/types";
+import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import {
   createSaver,
   deletePage,
@@ -63,7 +60,10 @@ const CLEAN_STYLE: Partial<AppState> = {
 /** Tvary, do kterých jde psát text. */
 const TEXT_CONTAINERS = new Set(["rectangle", "diamond", "ellipse"]);
 
-/** Zaoblení obdélníku v px (bez hodnoty = výchozí 32 px z Excalidraw). */
+/** Prvky, u kterých jde nastavit zaoblení rohů v px (místo „Hrany“ ostré / kulaté). */
+const ROUNDED_TYPES = new Set(["rectangle", "diamond", "image"]);
+
+/** Zaoblení rohů v px (bez hodnoty = výchozí 32 px z Excalidraw). */
 const radiusOf = (el: ExcalidrawElement) =>
   el.roundness ? (el.roundness.value ?? 32) : 0;
 
@@ -354,8 +354,8 @@ export default function App() {
     if (prev && TEXT_CONTAINERS.has(prev.type) && !appState.newElement && !appState.editingTextElement) {
       const shape = elements.find((el) => el.id === prev.id && !el.isDeleted);
       if (shape && appState.selectedElementIds[shape.id]) {
-        // Nový obdélník dostane nastavené zaoblení.
-        if (shape.type === "rectangle" && radiusOf(shape) !== radiusRef.current && api) {
+        // Nový obdélník / kosočtverec dostane nastavené zaoblení.
+        if (ROUNDED_TYPES.has(shape.type) && radiusOf(shape) !== radiusRef.current && api) {
           api.updateScene({
             elements: api
               .getSceneElementsIncludingDeleted()
@@ -375,15 +375,14 @@ export default function App() {
       }
     }
 
-    // Panel zaoblení: když jsou vybrané obdélníky nebo je zvolený nástroj obdélník.
+    // Panel zaoblení: vybrané obdélníky / kosočtverce / obrázky, nebo zvolený nástroj obdélník / kosočtverec.
     const selectedRects = elements.filter(
-      (el): el is ExcalidrawRectangleElement =>
-        el.type === "rectangle" && !el.isDeleted && !!appState.selectedElementIds[el.id],
+      (el) => ROUNDED_TYPES.has(el.type) && !el.isDeleted && !!appState.selectedElementIds[el.id],
     );
     const nextUi: RadiusUi = {
       visible:
         !appState.editingTextElement &&
-        (selectedRects.length > 0 || appState.activeTool.type === "rectangle"),
+        (selectedRects.length > 0 || ROUNDED_TYPES.has(appState.activeTool.type)),
       ids: selectedRects.map((el) => el.id).join(","),
       value: selectedRects.length > 0 ? radiusOf(selectedRects[0]) : radiusRef.current,
       dark: appState.theme === THEME.DARK,
