@@ -1,0 +1,8 @@
+<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">
+  <title>Blender</title>
+  <path d="M150 560h200l-100-90z" fill="#265787"/>
+  <path d="M120 600c0-150 110-270 270-270 80 0 130 30 180 30h230c40 0 60 40 40 70l-120 130c-20 25-50 40-85 40H300c-110 0-180-0-180-0z" fill="#ea7600"/>
+  <circle cx="520" cy="600" r="190" fill="#265787"/>
+  <circle cx="520" cy="600" r="125" fill="#ffffff"/>
+  <circle cx="520" cy="600" r="75" fill="#265787"/>
+</svg>

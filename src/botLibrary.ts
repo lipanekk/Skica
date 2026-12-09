@@ -10,6 +10,8 @@ import geminiSvg from "./logos/gemini.svg?raw";
 import githubSvg from "./logos/github.svg?raw";
 import obsidianSvg from "./logos/obsidian.svg?raw";
 import notebooklmSvg from "./logos/notebooklm.svg?raw";
+import blenderSvg from "./logos/blender.svg?raw";
+import robloxSvg from "./logos/roblox.svg?raw";
 
 /** store = úložiště dat (kosodélník), tool = nástroj / AI (obdélník). */
 export type ServiceKind = "store" | "tool";
@@ -27,6 +29,8 @@ export const SERVICES: Service[] = [
   { id: "claude", name: "Claude", kind: "tool", stroke: "#c15f3c", background: "#fbeee8", logo: claudeSvg },
   { id: "grok", name: "Grok", kind: "tool", stroke: "#1e1e1e", background: "#f1f3f5", logo: grokSvg },
   { id: "gemini", name: "Gemini", kind: "tool", stroke: "#1a73e8", background: "#e8f0fe", logo: geminiSvg },
+  { id: "blender", name: "Blender", kind: "tool", stroke: "#ea7600", background: "#fdf0e1", logo: blenderSvg },
+  { id: "roblox", name: "Roblox Studio", kind: "tool", stroke: "#1e1e1e", background: "#f1f3f5", logo: robloxSvg },
   { id: "github", name: "GitHub", kind: "store", stroke: "#1e1e1e", background: "#f1f3f5", logo: githubSvg },
   { id: "obsidian", name: "Obsidian", kind: "store", stroke: "#6d28d9", background: "#f3e8ff", logo: obsidianSvg },
   { id: "notebooklm", name: "NotebookLM", kind: "store", stroke: "#1a73e8", background: "#e8f0fe", logo: notebooklmSvg },

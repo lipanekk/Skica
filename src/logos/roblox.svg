@@ -1,0 +1,7 @@
+<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">
+  <title>Roblox Studio</title>
+  <g transform="rotate(15 512 512)">
+    <rect x="212" y="212" width="600" height="600" rx="60" fill="#1e1e1e"/>
+    <rect x="412" y="412" width="200" height="200" fill="#ffffff"/>
+  </g>
+</svg>
