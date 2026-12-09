@@ -57,6 +57,7 @@ import { RadiusControl } from "./RadiusControl";
 import { ProjectScreen, ProjectsScreen } from "./ProjectsScreen";
 import { ColorBar, type ColorKind } from "./ColorBar";
 import { PencilQuickPanel } from "./PencilQuickPanel";
+import { FingerPan } from "./FingerPan";
 import { isShapeTool, ToolsGroup, type ShapeTool } from "./ToolsGroup";
 
 /** Výchozí styl nových tvarů: čisté čáry (ne „ručně kreslené“) a normální písmo. */
@@ -941,6 +942,7 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
         onSelect={(type) => api?.setActiveTool({ type })}
         onPinnedChange={handlePinned}
       />
+      <FingerPan api={api} />
       <PencilQuickPanel
         api={api}
         open={penPanelOpen}
