@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { exportToSvg, Sidebar } from "@excalidraw/excalidraw";
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import { newId, type Block } from "./storage";
@@ -62,9 +62,13 @@ function useBlockPreview(block: Block) {
   return src;
 }
 
+/** Místo na obrazovce (px), kam se blok pustil; bez něj se vkládá doprostřed. */
+export type DropPoint = { x: number; y: number };
+
 type ItemProps = {
   block: Block;
-  onInsert: () => void;
+  /** Klepnutí = vložit doprostřed; přetažení na plátno = vložit na místo, kde se pustí. */
+  onInsert: (at?: DropPoint) => void;
   /** Bez onRename / onDelete (hotové bloky) se tlačítka nezobrazí. */
   onRename?: (name: string) => void;
   onDelete?: () => void;
@@ -74,6 +78,33 @@ export function BlockItem({ block, onInsert, onRename, onDelete }: ItemProps) {
   const preview = useBlockPreview(block);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(block.name);
+  const [ghost, setGhost] = useState<DropPoint | null>(null);
+  const dragged = useRef(false);
+
+  // Přetažení na plátno: pointer události, takže funguje myší, prstem i Apple Pencil.
+  const startDrag = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    const sx = e.clientX;
+    const sy = e.clientY;
+    dragged.current = false;
+    const move = (ev: PointerEvent) => {
+      if (!dragged.current && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 8) return;
+      dragged.current = true;
+      setGhost({ x: ev.clientX, y: ev.clientY });
+    };
+    const end = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      setGhost(null);
+      if (!dragged.current || ev.type === "pointercancel") return;
+      const target = document.elementFromPoint(ev.clientX, ev.clientY);
+      if (target?.closest("canvas.interactive")) onInsert({ x: ev.clientX, y: ev.clientY });
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+  };
 
   const finish = () => {
     if (draft.trim()) onRename?.(draft.trim());
@@ -82,9 +113,21 @@ export function BlockItem({ block, onInsert, onRename, onDelete }: ItemProps) {
 
   return (
     <li className="skica-block">
-      <button type="button" className="skica-block__preview" title={`Vložit „${block.name}“`} onClick={onInsert}>
-        {preview && <img src={preview} alt="" />}
+      <button
+        type="button"
+        className="skica-block__preview"
+        title={`Vložit „${block.name}“ (klepnutí) nebo přetáhnout na plátno`}
+        onPointerDown={startDrag}
+        onClick={() => {
+          if (dragged.current) dragged.current = false;
+          else onInsert();
+        }}
+      >
+        {preview && <img src={preview} alt="" draggable={false} />}
       </button>
+      {ghost && preview && (
+        <img className="skica-block__ghost" src={preview} alt="" style={{ left: ghost.x, top: ghost.y }} />
+      )}
       <div className="skica-list__item">
         {editing ? (
           <input
@@ -128,8 +171,8 @@ type Props = {
   blocks: Block[];
   canSave: boolean;
   onSave: () => void;
-  onInsert: (id: string) => void;
-  onInsertBuiltin: (elements: readonly ExcalidrawElement[], files: Block["files"]) => void;
+  onInsert: (id: string, at?: DropPoint) => void;
+  onInsertBuiltin: (elements: readonly ExcalidrawElement[], files: Block["files"], at?: DropPoint) => void;
   onRename: (id: string, name: string) => void;
   onDelete: (id: string) => void;
 };
@@ -149,7 +192,7 @@ export function BlocksSidebar({ blocks, canSave, onSave, onInsert, onInsertBuilt
         <div className="skica-sidebar__section">Hotové</div>
         <ul className="skica-blocks skica-blocks--two">
           {builtin.map((b) => (
-            <BlockItem key={b.id} block={b} onInsert={() => onInsertBuiltin(b.elements, b.files)} />
+            <BlockItem key={b.id} block={b} onInsert={(at) => onInsertBuiltin(b.elements, b.files, at)} />
           ))}
         </ul>
         <div className="skica-sidebar__section">Moje bloky</div>
@@ -163,7 +206,7 @@ export function BlocksSidebar({ blocks, canSave, onSave, onInsert, onInsertBuilt
               <BlockItem
                 key={b.id}
                 block={b}
-                onInsert={() => onInsert(b.id)}
+                onInsert={(at) => onInsert(b.id, at)}
                 onRename={(name) => onRename(b.id, name)}
                 onDelete={() => onDelete(b.id)}
               />

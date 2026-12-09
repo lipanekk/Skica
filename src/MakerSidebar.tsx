@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Sidebar } from "@excalidraw/excalidraw";
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { BinaryFiles } from "@excalidraw/excalidraw/types";
-import { BlockItem } from "./BlocksSidebar";
+import { BlockItem, type DropPoint } from "./BlocksSidebar";
 import { mcpBlock, SERVICES, serviceBlock } from "./botLibrary";
 import {
   BUTTON_KINDS,
@@ -19,7 +19,7 @@ export const MAKER_SIDEBAR = "skica-maker";
 
 export const MAKER_TITLE = "Nástroje";
 
-type Insert = (elements: readonly ExcalidrawElement[], files?: BinaryFiles) => void;
+type Insert = (elements: readonly ExcalidrawElement[], files?: BinaryFiles, at?: DropPoint) => void;
 
 function AppmakerPanel({ onInsert }: { onInsert: Insert }) {
   const [orientation, setOrientation] = useState<Orientation>("portrait");
@@ -147,10 +147,11 @@ function SystemmakerPanel(props: SystemProps) {
           <BlockItem
             key={b.id}
             block={b}
-            onInsert={() => {
+            onInsert={(at) => {
               const service = SERVICES.find((x) => x.id === b.id);
               const block = service ? serviceBlock(service, note) : b;
-              (chain && service ? props.onChain : props.onInsert)(block.elements, block.files);
+              if (at) props.onInsert(block.elements, block.files, at);
+              else (chain && service ? props.onChain : props.onInsert)(block.elements, block.files);
             }}
           />
         ))}
@@ -164,13 +165,13 @@ function SystemmakerPanel(props: SystemProps) {
       )}
       <ul className="skica-blocks">
         {builtins.map((b) => (
-          <BlockItem key={b.id} block={b} onInsert={() => props.onInsert(b.elements, b.files)} />
+          <BlockItem key={b.id} block={b} onInsert={(at) => props.onInsert(b.elements, b.files, at)} />
         ))}
         {props.bigBlocks.map((b) => (
           <BlockItem
             key={b.id}
             block={b}
-            onInsert={() => props.onInsert(b.elements, b.files)}
+            onInsert={(at) => props.onInsert(b.elements, b.files, at)}
             onRename={(name) => props.onRenameBigBlock(b.id, name)}
             onDelete={() => props.onDeleteBigBlock(b.id)}
           />

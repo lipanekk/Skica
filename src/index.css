@@ -668,6 +668,26 @@ body,
   cursor: pointer;
 }
 
+.skica-block__preview {
+  touch-action: none;
+}
+
+/* Náhled bloku, který se právě táhne na plátno. */
+.skica-block__ghost {
+  position: fixed;
+  z-index: 60;
+  max-width: 14rem;
+  max-height: 8rem;
+  transform: translate(-50%, -50%);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.excalidraw.theme--dark ~ .skica-block__ghost,
+.excalidraw.theme--dark .skica-block__ghost {
+  filter: var(--theme-filter);
+}
+
 .skica-block__preview:hover {
   box-shadow: var(--skica-glow);
 }

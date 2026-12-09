@@ -29,7 +29,7 @@ Dělej jen to, co je zadané. Nic navíc nepřidávej (funkce, knihovny, refakto
   ikona se vloží vlevo do tvaru a seskupí s ním; přidat/upravit text)
 - `src/TextControls.tsx` – u textu (i ve tvaru) místo ikonek písma a S/M/L/XL z Excalidraw: rozbalovací seznam písem
   a velikost v px + tlačítka S 16 / M 20 / L 28; funguje i během psaní textu
-- `src/BlocksSidebar.tsx` – panel Bloky: uložit výběr jako blok (i s obrázky), vložit kopii doprostřed obrazovky, přejmenovat, smazat;
+- `src/BlocksSidebar.tsx` – panel Bloky: uložit výběr jako blok (i s obrázky), vložit kopii doprostřed obrazovky (klepnutí) nebo přetažením bloku z panelu na plátno na místo, kde se pustí (myš, prst i pero; i v panelu Nástroje), přejmenovat, smazat;
   tlačítko „Uložit jako blok“ dole uprostřed, když je něco vybrané; panel se otevře tlačítkem Bloky vpravo nahoře / v menu ☰
 - `src/ProjectsScreen.tsx` – úvodní obrazovka: projekty (vytvořit, přejmenovat, smazat, otevřít) a sešity projektu
   (nový sešit se vytvoří rovnou); sešit = stránka
