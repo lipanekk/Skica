@@ -21,13 +21,9 @@ const LEGACY_FILES_KEY = "skica-files";
 /** Ukládá se jen tahle část appState. */
 export type SavedAppState = Pick<AppState, "viewBackgroundColor" | "scrollX" | "scrollY" | "zoom">;
 
-/** Druh stránky: liší se jen speciálním panelem vpravo. */
-export type PageType = "whiteboard" | "appmaker" | "systemmaker";
-export const PAGE_TYPES: PageType[] = ["whiteboard", "appmaker", "systemmaker"];
-
 /** `returnTo` = stránka pro skládání velkého bloku; po „Přidat blok“ se vrátí na tuto stránku.
  *  `projectId` = projekt, do kterého stránka (sešit) patří. */
-export type PageMeta = { id: string; name: string; type: PageType; projectId: string; returnTo?: string };
+export type PageMeta = { id: string; name: string; projectId: string; returnTo?: string };
 export type PagesIndex = { pages: PageMeta[]; activeId: string };
 
 export type SceneData = {
@@ -111,11 +107,10 @@ function sanitizeIndex(raw: unknown): PagesIndex | null {
   const pages = raw.pages
     .filter((p) => isObject(p) && typeof p.id === "string" && typeof p.name === "string")
     .map((p): PageMeta => {
-      // Stará data bez `type` = whiteboard.
-      const type = PAGE_TYPES.includes(p.type as PageType) ? (p.type as PageType) : "whiteboard";
+      // Staré pole `type` (druh stránky) se ignoruje.
       // Stará data bez `projectId` dostanou projekt v loadWorkspace.
       const projectId = typeof p.projectId === "string" ? p.projectId : "";
-      const meta: PageMeta = { id: p.id as string, name: p.name as string, type, projectId };
+      const meta: PageMeta = { id: p.id as string, name: p.name as string, projectId };
       if (typeof p.returnTo === "string") meta.returnTo = p.returnTo;
       return meta;
     });
@@ -136,7 +131,7 @@ export async function loadIndex(): Promise<PagesIndex> {
     console.error("Skica: seznam stránek nejde načíst.", err);
   }
 
-  const first: PageMeta = { id: newId(), name: "Stránka 1", type: "whiteboard", projectId: "" };
+  const first: PageMeta = { id: newId(), name: "Stránka 1", projectId: "" };
   let scene = emptyScene();
   try {
     const [legacy, legacyFiles] = await Promise.all([get(LEGACY_SCENE_KEY), get(LEGACY_FILES_KEY)]);

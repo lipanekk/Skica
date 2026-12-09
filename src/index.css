@@ -246,9 +246,20 @@ body,
   background-image: none;
 }
 
-/* Tmavý režim stejně jako plátno Excalidraw (invertované barvy). */
-.skica-dots.is-dark {
+/* Tmavý režim: vlastní barva ladí s panely, tečky jsou tlumené. */
+.skica-dots.is-dark:not(.is-custom) {
+  background-color: #1b1b21 !important;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.14) 1.5px, transparent 2px);
+}
+
+/* Vlastní barva pozadí stránky: invertuje se stejně jako tvary, tečky jsou tlumené. */
+.skica-dots.is-dark.is-custom {
+  background-image: radial-gradient(circle, rgba(30, 30, 30, 0.45) 1.5px, transparent 2px);
   filter: invert(93%) hue-rotate(180deg);
+}
+
+.skica-dots.is-dark.is-hidden {
+  background-image: none;
 }
 
 /* ---------- Neon vzhled ovládání (fialová z palety) ---------- */

@@ -13,14 +13,11 @@ import {
   deviceSize,
   type Orientation,
 } from "./makers";
-import type { Block, PageType } from "./storage";
+import type { Block } from "./storage";
 
 export const MAKER_SIDEBAR = "skica-maker";
 
-export const MAKER_TITLES: Record<Exclude<PageType, "whiteboard">, string> = {
-  appmaker: "Appmaker",
-  systemmaker: "Systemmaker",
-};
+export const MAKER_TITLE = "Nástroje";
 
 type Insert = (elements: readonly ExcalidrawElement[], files?: BinaryFiles) => void;
 
@@ -183,20 +180,18 @@ function SystemmakerPanel(props: SystemProps) {
   );
 }
 
-type Props = Omit<SystemProps, "isBuilder"> & {
-  type: Exclude<PageType, "whiteboard">;
-  isBuilder: boolean;
-};
-
-/** Speciální panel vpravo podle druhu stránky (appmaker / systemmaker). */
-export function MakerSidebar({ type, ...rest }: Props) {
+/** Panel Nástroje vpravo: appmaker i systemmaker pod sebou. */
+export function MakerSidebar(rest: SystemProps) {
   return (
     <Sidebar name={MAKER_SIDEBAR} className="skica-sidebar">
       <Sidebar.Header>
-        <span className="skica-sidebar__title">{MAKER_TITLES[type]}</span>
+        <span className="skica-sidebar__title">{MAKER_TITLE}</span>
       </Sidebar.Header>
       <div className="skica-sidebar__body">
-        {type === "appmaker" ? <AppmakerPanel onInsert={rest.onInsert} /> : <SystemmakerPanel {...rest} />}
+        <div className="skica-sidebar__section">Appmaker</div>
+        <AppmakerPanel onInsert={rest.onInsert} />
+        <div className="skica-sidebar__section">Systemmaker</div>
+        <SystemmakerPanel {...rest} />
       </div>
     </Sidebar>
   );
