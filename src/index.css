@@ -1393,3 +1393,71 @@ body,
 .skica-app .excalidraw .default-sidebar-trigger {
   display: none !important;
 }
+
+/* ---------- Rychlý panel pera + hover náhled ---------- */
+.skica-pen-hover {
+  display: none;
+  position: fixed;
+  left: 0;
+  top: 0;
+  border: 1.5px solid transparent;
+  border-radius: 50%;
+  opacity: 0.55;
+  pointer-events: none;
+  z-index: 30;
+}
+
+.skica-pen-panel {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: #fff;
+  border: 1px solid #d8d0f5;
+  border-radius: 14px;
+  box-shadow: 0 6px 24px rgba(123, 76, 233, 0.25);
+}
+
+.skica-pen-panel.is-dark {
+  background: #26262e;
+  border-color: #4a3d86;
+  color: #eee;
+}
+
+.skica-pen-panel__row {
+  display: flex;
+  gap: 6px;
+}
+
+.skica-pen-panel__row button {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 6px;
+  font: inherit;
+  font-size: 0.8rem;
+  color: inherit;
+  background: transparent;
+  border: 1px solid #d8d0f5;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.skica-pen-panel__row button.is-active {
+  background: #7b4ce9;
+  border-color: #7b4ce9;
+  color: #fff;
+}
+
+.skica-pen-panel__row .skica-pen-panel__color {
+  min-height: 32px;
+  min-width: 26px;
+  border-radius: 50%;
+  padding: 0;
+}
+
+.skica-pen-panel__row .skica-pen-panel__color.is-active {
+  outline: 2px solid #7b4ce9;
+  outline-offset: 2px;
+}

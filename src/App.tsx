@@ -56,6 +56,7 @@ import { MAKER_SIDEBAR, MAKER_TITLE, MakerSidebar } from "./MakerSidebar";
 import { RadiusControl } from "./RadiusControl";
 import { ProjectScreen, ProjectsScreen } from "./ProjectsScreen";
 import { ColorBar, type ColorKind } from "./ColorBar";
+import { PencilQuickPanel } from "./PencilQuickPanel";
 import { isShapeTool, ToolsGroup, type ShapeTool } from "./ToolsGroup";
 
 /** Výchozí styl nových tvarů: čisté čáry (ne „ručně kreslené“) a normální písmo. */
@@ -88,6 +89,12 @@ let penState: Pick<AppState, "penMode" | "penDetected"> = { penMode: false, penD
 
 /** Stav panelu zaoblení: zobrazený, pro které obdélníky a s jakou hodnotou. */
 type RadiusUi = { visible: boolean; ids: string; value: number; dark: boolean };
+
+const PenIcon = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M4 20l4-1L19 8l-3-3L5 16Z M14 7l3 3" />
+  </svg>
+);
 
 const BlocksIcon = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
@@ -255,6 +262,7 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
   });
 
   const [activeTool, setActiveTool] = useState("selection");
+  const [penPanelOpen, setPenPanelOpen] = useState(false);
   const [strokeColor, setStrokeColor] = useState("#1e1e1e");
   const [bgColor, setBgColor] = useState("transparent");
   const [pinned, setPinned] = useState<ShapeTool[]>([]);
@@ -616,6 +624,7 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
   const openMaker = () => api?.toggleSidebar({ name: MAKER_SIDEBAR });
   const openPages = () => api?.toggleSidebar({ name: PAGES_SIDEBAR });
   const openBlocks = () => api?.toggleSidebar({ name: BLOCKS_SIDEBAR });
+  const togglePen = () => setPenPanelOpen((o) => !o);
   const goBack = async () => {
     await saver.flush();
     onBack();
@@ -831,6 +840,10 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
                 <BlocksIcon />
                 <span className="skica-pages-button__name">Bloky</span>
               </button>
+              <button type="button" className="skica-pages-button skica-pen-open" title="Rychlý panel pera" onClick={togglePen}>
+                <PenIcon />
+                <span className="skica-pages-button__name">Pero</span>
+              </button>
               <button
                 type="button"
                 className="skica-theme-button"
@@ -867,6 +880,9 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
           </MainMenu.Item>
           <MainMenu.Item icon={<BlocksIcon />} onSelect={openBlocks}>
             Bloky
+          </MainMenu.Item>
+          <MainMenu.Item icon={<PenIcon />} onSelect={togglePen}>
+            Rychlý panel pera
           </MainMenu.Item>
           <MainMenu.Separator />
           <MainMenu.DefaultItems.LoadScene />
@@ -924,6 +940,15 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
         dark={radiusUi.dark}
         onSelect={(type) => api?.setActiveTool({ type })}
         onPinnedChange={handlePinned}
+      />
+      <PencilQuickPanel
+        api={api}
+        open={penPanelOpen}
+        onClose={() => setPenPanelOpen(false)}
+        activeTool={activeTool}
+        strokeColor={strokeColor}
+        onColor={(c) => handleColor("stroke", c)}
+        dark={radiusUi.dark}
       />
       <ColorBar kind="stroke" value={strokeColor} onChange={(c) => handleColor("stroke", c)} />
       <ColorBar kind="background" value={bgColor} onChange={(c) => handleColor("background", c)} />
