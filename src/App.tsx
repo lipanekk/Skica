@@ -651,12 +651,17 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
   };
 
   /** Vloží kopii prvků doprostřed obrazovky a vybere ji (bloky, rámy, tlačítka, velké bloky). */
-  const insertElements = (elements: readonly ExcalidrawElement[], files: BinaryFiles = {}) => {
+  const insertElements = (
+    elements: readonly ExcalidrawElement[],
+    files: BinaryFiles = {},
+    at?: { x: number; y: number },
+  ) => {
     if (!api || elements.length === 0) return;
     const st = api.getAppState();
     const [minX, minY, maxX, maxY] = getCommonBounds(elements);
-    const cx = -st.scrollX + st.width / 2 / st.zoom.value;
-    const cy = -st.scrollY + st.height / 2 / st.zoom.value;
+    // Bez místa = střed obrazovky; s místem (přetažení z panelu) = kde se blok pustil.
+    const cx = -st.scrollX + (at ? at.x - st.offsetLeft : st.width / 2) / st.zoom.value;
+    const cy = -st.scrollY + (at ? at.y - st.offsetTop : st.height / 2) / st.zoom.value;
     const copies = cloneBlockElements(elements, cx - (minX + maxX) / 2, cy - (minY + maxY) / 2);
     api.addFiles(Object.values(files));
     api.updateScene({
@@ -751,9 +756,9 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
   };
 
   /** Vloží kopii bloku doprostřed obrazovky a vybere ji. */
-  const handleInsertBlock = (id: string) => {
+  const handleInsertBlock = (id: string, at?: { x: number; y: number }) => {
     const block = blocks.find((b) => b.id === id);
-    if (block) insertElements(block.elements, block.files);
+    if (block) insertElements(block.elements, block.files, at);
   };
 
   const updateBigBlocks = (next: Block[]) => {
