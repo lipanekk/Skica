@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { exportToSvg, Sidebar } from "@excalidraw/excalidraw";
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import { newId, type Block } from "./storage";
-import { mcpBlock, SERVICES, serviceBlock } from "./botLibrary";
+import { agentBlock, mcpBlock, SERVICES, serviceBlock } from "./botLibrary";
 
 export const BLOCKS_SIDEBAR = "skica-blocks";
 
@@ -179,7 +179,7 @@ type Props = {
 
 /** Postranní panel s bloky: uložit výběr jako blok, vložit, přejmenovat, smazat. */
 export function BlocksSidebar({ blocks, canSave, onSave, onInsert, onInsertBuiltin, onRename, onDelete }: Props) {
-  const builtin = useMemo(() => [...SERVICES.map((s) => serviceBlock(s)), mcpBlock()], []);
+  const builtin = useMemo(() => [agentBlock(), ...SERVICES.map((s) => serviceBlock(s)), mcpBlock()], []);
   return (
     <Sidebar name={BLOCKS_SIDEBAR} className="skica-sidebar">
       <Sidebar.Header>

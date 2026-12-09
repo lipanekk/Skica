@@ -142,3 +142,65 @@ export function mcpBlock(): Block {
   ];
   return { id: "mcp", name: "MCP spojení", elements: convertToExcalidrawElements(skeleton), files: {} };
 }
+
+/** Univerzální ikona agenta (robot), kreslená čarou v dané barvě. */
+export const agentIconSvg = (color: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="96" height="96" fill="none" stroke="${color}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="3.5" r="1"/><circle cx="9.5" cy="13" r="1.2"/><circle cx="14.5" cy="13" r="1.2"/></svg>`;
+
+export const AGENT_COLOR = "#7b4ce9";
+export const AGENT_ICON_X = 14;
+export const AGENT_TEXT_X = 14 + 40 + 10;
+
+/** Světlý odstín barvy (míchá s bílou) pro pozadí agenta. */
+export function agentTint(color: string): string {
+  const m = /^#?([0-9a-f]{6})/i.exec(color);
+  if (!m) return "#f3f0fe";
+  const n = parseInt(m[1], 16);
+  const mix = (c: number) => Math.round(c + (255 - c) * 0.88);
+  const hex = (v: number) => v.toString(16).padStart(2, "0");
+  return `#${hex(mix((n >> 16) & 255))}${hex(mix((n >> 8) & 255))}${hex(mix(n & 255))}`;
+}
+
+/** Univerzální agent: obdélník s ikonou robota a jménem (výchozí „Bot“); barvu a jméno mění sekce Agent v panelu. */
+export function agentBlock(name = "Bot", color = AGENT_COLOR): Block {
+  const height = 64;
+  const width = Math.max(180, Math.ceil(AGENT_TEXT_X + name.length * 11 + 16));
+  const fileId = "skica-agent-icon";
+  const skeleton: ExcalidrawElementSkeleton[] = [
+    {
+      type: "rectangle",
+      x: 0,
+      y: 0,
+      width,
+      height,
+      strokeColor: color,
+      backgroundColor: agentTint(color),
+      roundness: { type: 3 },
+      customData: { skicaAgent: "box" },
+      ...flat,
+    },
+    {
+      type: "image",
+      fileId: fileId as FileId,
+      x: AGENT_ICON_X,
+      y: (height - 40) / 2,
+      width: 40,
+      height: 40,
+      customData: { skicaAgent: "icon" },
+    },
+    {
+      type: "text",
+      x: AGENT_TEXT_X,
+      y: 20,
+      text: name,
+      fontSize: 20,
+      fontFamily: FONT_FAMILY.Nunito,
+      strokeColor: "#1e1e1e",
+      roughness: 0,
+      customData: { skicaAgent: "name" },
+    },
+  ];
+  const groupId = "skica-agent";
+  const elements = convertToExcalidrawElements(skeleton).map((el) => ({ ...el, groupIds: [groupId] }));
+  return { id: "agent", name: "Agent", elements, files: { [fileId]: fileOf(fileId, agentIconSvg(color)) } };
+}

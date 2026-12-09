@@ -56,6 +56,7 @@ import { MAKER_SIDEBAR, MAKER_TITLE, MakerSidebar } from "./MakerSidebar";
 import { RadiusControl } from "./RadiusControl";
 import { ProjectScreen, ProjectsScreen } from "./ProjectsScreen";
 import { ColorBar, type ColorKind } from "./ColorBar";
+import { AgentControls, type AgentTarget } from "./AgentControls";
 import { PencilQuickPanel } from "./PencilQuickPanel";
 import { FingerPan } from "./FingerPan";
 import { isShapeTool, ToolsGroup, type ShapeTool } from "./ToolsGroup";
@@ -270,6 +271,7 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [bigBlocks, setBigBlocks] = useState<Block[]>([]);
   const [hasSelection, setHasSelection] = useState(false);
+  const [agentTarget, setAgentTarget] = useState<AgentTarget | null>(null);
   const [extrasTarget, setExtrasTarget] = useState<ExtrasTarget | null>(null);
   const [textTarget, setTextTarget] = useState<TextTarget | null>(null);
   // Plátno Excalidraw je průhledné, barvu pozadí stránky (a tečky) kreslí vrstva pod ním.
@@ -490,6 +492,24 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
     const nextTarget: ExtrasTarget | null = onlyShape
       ? { id: shape.id, hasText: !!boundText }
       : null;
+    // Vybraný agent (celá skupina s customData.skicaAgent): jméno a barva do sekce „Agent“.
+    const groupId = selected[0]?.groupIds[0];
+    const agentEls = groupId ? elements.filter((el) => !el.isDeleted && el.groupIds.includes(groupId)) : [];
+    const agentBox = agentEls.find((el) => el.customData?.skicaAgent === "box");
+    const agentName = agentEls.find((el) => el.customData?.skicaAgent === "name");
+    const nextAgent: AgentTarget | null =
+      groupId &&
+      agentBox &&
+      agentName?.type === "text" &&
+      !appState.editingTextElement &&
+      selected.every((el) => el.customData?.skicaAgent && el.groupIds.includes(groupId))
+        ? { groupId, name: agentName.text, color: agentBox.strokeColor }
+        : null;
+    setAgentTarget((cur) =>
+      cur?.groupId === nextAgent?.groupId && cur?.name === nextAgent?.name && cur?.color === nextAgent?.color
+        ? cur
+        : nextAgent,
+    );
     setExtrasTarget((cur) =>
       cur?.id === nextTarget?.id && cur?.hasText === nextTarget?.hasText
         ? cur
@@ -939,6 +959,7 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
         />
       </Excalidraw>
       <ShapeExtras api={api} target={extrasTarget} />
+      <AgentControls api={api} target={agentTarget} />
       <TextControls api={api} target={textTarget} />
       <ToolsGroup
         activeTool={activeTool}
