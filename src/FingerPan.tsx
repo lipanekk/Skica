@@ -12,13 +12,8 @@ export function FingerPan({ api }: { api: ExcalidrawImperativeAPI | null }) {
     if (!api) return;
     const touches = new Map<number, Pt>();
 
-    const active = () => {
-      const st = api.getAppState();
-      return st.penDetected && st.penMode;
-    };
-
     const down = (e: PointerEvent) => {
-      if (e.pointerType !== "touch" || !active()) return;
+      if (e.pointerType !== "touch") return;
       if (!(e.target as Element | null)?.closest("canvas.interactive")) return;
       e.stopPropagation();
       touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
