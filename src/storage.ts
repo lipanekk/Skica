@@ -1,4 +1,5 @@
-import { del, get, set } from "idb-keyval";
+import { del, get, set as rawSet } from "idb-keyval";
+import { touch } from "./sync";
 import { restoreAppState, restoreElements } from "@excalidraw/excalidraw";
 import type {
   AppState,
@@ -7,6 +8,17 @@ import type {
   LibraryItems,
 } from "@excalidraw/excalidraw/types";
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
+
+/** Zápis do IndexedDB + záznam změny pro synchronizaci. */
+const set = async (key: string, value: unknown) => {
+  await rawSet(key, value);
+  touch(key);
+};
+/** Smazání z IndexedDB + záznam pro synchronizaci. */
+const remove = async (key: string) => {
+  await del(key);
+  touch(key, true);
+};
 
 // Klíče v IndexedDB
 const PAGES_KEY = "skica-pages";
@@ -217,7 +229,7 @@ export async function writePage(id: string, scene: SceneData) {
 
 export async function deletePage(id: string) {
   try {
-    await del(pageKey(id));
+    await remove(pageKey(id));
   } catch (err) {
     console.error("Skica: smazání stránky selhalo.", err);
   }

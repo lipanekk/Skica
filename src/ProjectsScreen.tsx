@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { PageMeta, Project } from "./storage";
+import { runSync, signIn, signOut, useSyncStatus } from "./sync";
 
 type Item = { id: string; name: string; hint?: string };
 
@@ -72,6 +73,30 @@ function ItemList(props: ListProps) {
   );
 }
 
+const SYNC_LABEL = {
+  "signed-out": "Přihlásit Googlem",
+  "needs-login": "Přihlásit znovu",
+  idle: "Synchronizováno ✓",
+  syncing: "Synchronizuji…",
+  error: "Chyba – zkusit znovu",
+} as const;
+
+/** Přihlášení k Google Drive a stav synchronizace mezi zařízeními. */
+function SyncButton() {
+  const status = useSyncStatus();
+  if (status === "off") return null;
+  const onClick = () => {
+    if (status === "signed-out" || status === "needs-login") void signIn();
+    else if (status === "error") void runSync();
+    else if (status === "idle" && window.confirm("Odhlásit od Google Drive? Data na tomto zařízení zůstanou.")) signOut();
+  };
+  return (
+    <button type="button" className="skica-home__back" onClick={onClick} disabled={status === "syncing"}>
+      {SYNC_LABEL[status]}
+    </button>
+  );
+}
+
 type ProjectsProps = {
   projects: Project[];
   pages: PageMeta[];
@@ -89,6 +114,7 @@ export function ProjectsScreen(props: ProjectsProps) {
       <div className="skica-home__panel">
         <header className="skica-home__header">
           <h1 className="skica-home__title">Projekty</h1>
+          <SyncButton />
         </header>
         <button type="button" className="skica-home__primary" onClick={props.onCreate}>
           + Nový projekt

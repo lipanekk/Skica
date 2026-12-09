@@ -46,10 +46,14 @@ Dělej jen to, co je zadané. Nic navíc nepřidávej (funkce, knihovny, refakto
   stránky bez projektu → „Projekt 1“), každá stránka zvlášť (`skica-page:<id>`: prvky,
   obrázky, barva pozadí, scroll, zoom), šablony (`skica-templates`), knihovna (`skica-library`), zaoblení (`skica-radius`), připnuté nástroje (`skica-pinned-tools`), vlastní barva (`skica-custom-color`), bloky (`skica-blocks`), velké bloky (`skica-big-blocks`); stránka bez `type` = whiteboard;
   zpoždění 500 ms; poškozená data → prázdné plátno; stará data z první verze se převedou na „Stránka 1“
+- `src/sync.ts` – synchronizace iPad ⇄ PC přes Google Drive (skrytá složka appDataFolder, scope `drive.appdata`): každý klíč IndexedDB = jeden soubor,
+  přihlášení přes Google Identity Services (skript se načte až při použití, bez knihovny), Drive REST přes `fetch`; metadata změn `skica-sync-meta`
+  (t = změna, s = poslední synchronizace); změnilo se obojí → vyhraje novější, první setkání zařízení → seznamy se spojí; stahování jen mimo plátno;
+  nahrává se 5 s po změně a při odchodu z karty; tlačítko přihlášení v `ProjectsScreen.tsx`; bez `VITE_GOOGLE_CLIENT_ID` je vše vypnuté
 - `src/index.css` – plátno přes celou obrazovku
 - iPad / Apple Pencil: v `index.html` viewport bez zoomu a meta pro appku na ploše; v `index.css` safe-area insety a blok `@media (pointer: coarse)` (bez pružení a zoomu dvojklepnutím, bez označování textu na ovládání, dotykové cíle 44 px); pen mode Excalidraw se pamatuje mezi sešity (`App.tsx`); na dotyku `navigator.storage.persist()` (`main.tsx`)
 - `vite.config.ts` – `base` = `/<název-repa>/`
-- `.github/workflows/deploy.yml` – build a nasazení na GitHub Pages po pushi do `main`
+- `.github/workflows/deploy.yml` – build a nasazení na GitHub Pages po pushi do `main` (předává proměnnou repa `VITE_GOOGLE_CLIENT_ID`)
 
 ## Příkazy
 - `npm install` – instalace
