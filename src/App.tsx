@@ -36,7 +36,6 @@ import {
   loadBigBlocks,
   saveBigBlocks,
   type Block,
-  type PageType,
   newId,
   pickAppState,
   saveIndex,
@@ -53,7 +52,7 @@ import { PAGES_SIDEBAR, PagesSidebar } from "./PagesSidebar";
 import { ShapeExtras, type ExtrasTarget } from "./ShapeExtras";
 import { TextControls, type TextTarget } from "./TextControls";
 import { BLOCKS_SIDEBAR, BlocksSidebar, cloneBlockElements } from "./BlocksSidebar";
-import { MAKER_SIDEBAR, MAKER_TITLES, MakerSidebar } from "./MakerSidebar";
+import { MAKER_SIDEBAR, MAKER_TITLE, MakerSidebar } from "./MakerSidebar";
 import { RadiusControl } from "./RadiusControl";
 import { ProjectScreen, ProjectsScreen } from "./ProjectsScreen";
 import { ColorBar, type ColorKind } from "./ColorBar";
@@ -181,12 +180,12 @@ export default function App() {
         pages={pages}
         onBack={() => setScreen({ kind: "projects" })}
         onOpen={(id) => setScreen({ kind: "canvas", projectId: project.id, pageId: id })}
-        onCreate={async (type) => {
+        onCreate={async () => {
           const id = newId();
           await writePage(id, emptyScene());
           updateIndex({
             ...index,
-            pages: [...index.pages, { id, name: `Sešit ${pages.length + 1}`, type, projectId: project.id }],
+            pages: [...index.pages, { id, name: `Sešit ${pages.length + 1}`, projectId: project.id }],
           });
         }}
         onRename={(id, name) =>
@@ -280,6 +279,7 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
     }px`;
     el.classList.toggle("is-hidden", size < 8);
     el.classList.toggle("is-dark", appState.theme === THEME.DARK);
+    el.classList.toggle("is-custom", !/^(#fff(fff)?|white)$/i.test(bgRef.current));
   }, []);
 
   useEffect(() => {
@@ -364,25 +364,20 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
       activeIdRef.current = id;
       updateIndex({ ...idx, activeId: id });
       showScene(scene);
-      // Whiteboard nemá speciální panel – otevřený panel zavřít.
-      const type = idx.pages.find((p) => p.id === id)?.type ?? "whiteboard";
-      if (type === "whiteboard" && api.getAppState().openSidebar?.name === MAKER_SIDEBAR) {
-        api.updateScene({ appState: { openSidebar: null } });
-      }
     },
     [api, saver, showScene, updateIndex],
   );
 
   /** Založí novou stránku s danou scénou a přepne na ni. */
   const addPage = useCallback(
-    async (name: string, scene: SceneData, type: PageType = "whiteboard", returnTo?: string) => {
+    async (name: string, scene: SceneData, returnTo?: string) => {
       const idx = indexRef.current;
       if (!idx) return;
       const id = newId();
       await writePage(id, scene);
-      await switchTo(id, { ...idx, pages: [...idx.pages, { id, name, type, projectId, ...(returnTo ? { returnTo } : {}) }] });
-      // Nová stránka appmaker / systemmaker rovnou ukáže svůj panel.
-      if (type !== "whiteboard") api?.toggleSidebar({ name: MAKER_SIDEBAR, force: true });
+      await switchTo(id, { ...idx, pages: [...idx.pages, { id, name, projectId, ...(returnTo ? { returnTo } : {}) }] });
+      // Pomocná stránka pro velký blok rovnou ukáže panel Nástroje.
+      if (returnTo) api?.toggleSidebar({ name: MAKER_SIDEBAR, force: true });
     },
     [api, switchTo, projectId],
   );
@@ -390,9 +385,9 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
   /** Sešity tohoto projektu. */
   const projectPagesOf = (idx: PagesIndex) => idx.pages.filter((p) => p.projectId === projectId);
 
-  const handleAdd = (type: PageType) => {
+  const handleAdd = () => {
     const count = indexRef.current ? projectPagesOf(indexRef.current).length : 0;
-    void addPage(`Stránka ${count + 1}`, emptyScene(), type);
+    void addPage(`Stránka ${count + 1}`, emptyScene());
   };
 
   const handleRename = (id: string, name: string) => {
@@ -618,7 +613,6 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
 
   const activePage = index?.pages.find((p) => p.id === index.activeId);
   const activeName = activePage?.name ?? "";
-  const activeType = activePage?.type ?? "whiteboard";
   const openMaker = () => api?.toggleSidebar({ name: MAKER_SIDEBAR });
   const openPages = () => api?.toggleSidebar({ name: PAGES_SIDEBAR });
   const openBlocks = () => api?.toggleSidebar({ name: BLOCKS_SIDEBAR });
@@ -761,7 +755,7 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
   const handleStartBigBlock = () => {
     const from = activeIdRef.current;
     if (!from) return;
-    void addPage("Nový velký blok", emptyScene(), "systemmaker", from);
+    void addPage("Nový velký blok", emptyScene(), from);
   };
 
   /** „Přidat blok“: celá stránka se uloží jako velký blok, návrat na původní stránku, pomocná stránka se smaže. */
@@ -791,9 +785,7 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
     await switchTo(back, { pages, activeId: back });
     await deletePage(builderId);
     api.setToast({ message: `Velký blok „${name.trim()}“ přidán`, duration: 2000 });
-    if (pages.find((p) => p.id === back)?.type === "systemmaker") {
-      api.toggleSidebar({ name: MAKER_SIDEBAR, force: true });
-    }
+    api.toggleSidebar({ name: MAKER_SIDEBAR, force: true });
   };
 
   const handleDeleteBigBlock = (id: string) => {
@@ -831,12 +823,10 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
                 <PagesIcon />
                 <span className="skica-pages-button__name">{activeName}</span>
               </button>
-              {activeType !== "whiteboard" && (
-                <button type="button" className="skica-pages-button" title={MAKER_TITLES[activeType]} onClick={openMaker}>
-                  <MakerIcon />
-                  <span className="skica-pages-button__name">{MAKER_TITLES[activeType]}</span>
-                </button>
-              )}
+              <button type="button" className="skica-pages-button" title={MAKER_TITLE} onClick={openMaker}>
+                <MakerIcon />
+                <span className="skica-pages-button__name">{MAKER_TITLE}</span>
+              </button>
               <button type="button" className="skica-pages-button" title="Bloky" onClick={openBlocks}>
                 <BlocksIcon />
                 <span className="skica-pages-button__name">Bloky</span>
@@ -872,11 +862,9 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
           <MainMenu.Item icon={<PagesIcon />} onSelect={openPages}>
             Stránky a šablony
           </MainMenu.Item>
-          {activeType !== "whiteboard" && (
-            <MainMenu.Item icon={<MakerIcon />} onSelect={openMaker}>
-              {MAKER_TITLES[activeType]}
-            </MainMenu.Item>
-          )}
+          <MainMenu.Item icon={<MakerIcon />} onSelect={openMaker}>
+            {MAKER_TITLE}
+          </MainMenu.Item>
           <MainMenu.Item icon={<BlocksIcon />} onSelect={openBlocks}>
             Bloky
           </MainMenu.Item>
@@ -907,20 +895,17 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
             onDeleteTemplate={handleDeleteTemplate}
           />
         )}
-        {activeType !== "whiteboard" && (
-          <MakerSidebar
-            type={activeType}
-            isBuilder={!!activePage?.returnTo}
-            onInsert={insertElements}
-            onChain={chainElements}
-            onSaveChain={handleSaveChain}
-            bigBlocks={bigBlocks}
-            onStartBigBlock={handleStartBigBlock}
-            onFinishBigBlock={() => void handleFinishBigBlock()}
-            onRenameBigBlock={(id, name) => updateBigBlocks(bigBlocks.map((b) => (b.id === id ? { ...b, name } : b)))}
-            onDeleteBigBlock={handleDeleteBigBlock}
-          />
-        )}
+        <MakerSidebar
+          isBuilder={!!activePage?.returnTo}
+          onInsert={insertElements}
+          onChain={chainElements}
+          onSaveChain={handleSaveChain}
+          bigBlocks={bigBlocks}
+          onStartBigBlock={handleStartBigBlock}
+          onFinishBigBlock={() => void handleFinishBigBlock()}
+          onRenameBigBlock={(id, name) => updateBigBlocks(bigBlocks.map((b) => (b.id === id ? { ...b, name } : b)))}
+          onDeleteBigBlock={handleDeleteBigBlock}
+        />
         <BlocksSidebar
           blocks={blocks}
           canSave={hasSelection}

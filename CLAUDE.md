@@ -18,7 +18,7 @@ Dělej jen to, co je zadané. Nic navíc nepřidávej (funkce, knihovny, refakto
   po nakreslení obdélníku / kosočtverce / elipsy rovnou psaní textu,
   vpravo nahoře tlačítko stránek a tmavého režimu (jen PC; na mobilu v menu ☰),
   tečkované pozadí (vrstva `.skica-dots` pod průhledným plátnem, posouvá se se scrollem/zoomem; skutečná barva
-  pozadí stránky se drží mimo Excalidraw), neon vzhled ovládání (fialová #7B4CE9), panel vlastností vlevo přes celou výšku
+  pozadí stránky se drží mimo Excalidraw; v tmavém režimu vlastní tmavá #1b1b21 a tlumené tečky, vlastní barva stránky se invertuje), neon vzhled ovládání (fialová #7B4CE9), panel vlastností vlevo přes celou výšku
 - `src/ToolsGroup.tsx` – tlačítko „Tvary“ v liště místo 6 tlačítek (obdélník … tužka); nástroj jde z nabídky
   přetáhnout do lišty (připnout) a z lišty ven (odepnout)
 - `src/ColorBar.tsx` + `src/palette.ts` – v panelu vlastností místo barev Excalidraw: Obrys a Pozadí = paleta 7 barev
@@ -32,11 +32,10 @@ Dělej jen to, co je zadané. Nic navíc nepřidávej (funkce, knihovny, refakto
 - `src/BlocksSidebar.tsx` – panel Bloky: uložit výběr jako blok (i s obrázky), vložit kopii doprostřed obrazovky, přejmenovat, smazat;
   tlačítko „Uložit jako blok“ dole uprostřed, když je něco vybrané; panel se otevře tlačítkem Bloky vpravo nahoře / v menu ☰
 - `src/ProjectsScreen.tsx` – úvodní obrazovka: projekty (vytvořit, přejmenovat, smazat, otevřít) a sešity projektu
-  (nový sešit = výběr druhu); sešit = stránka
-- `src/PagesSidebar.tsx` – postranní panel: seznam stránek (jen sešity aktuálního projektu) (přepnout, přejmenovat, smazat, nová + výběr druhu) a šablony
-- Druh stránky (`type`): whiteboard (bez panelu), appmaker, systemmaker – liší se jen speciálním panelem vpravo
-  (tlačítko vpravo nahoře / v menu ☰)
-- `src/MakerSidebar.tsx` – speciální panel: appmaker (Velikost rámu, Tlačítka + Stín), systemmaker (Bloky s ikonou
+  (nový sešit se vytvoří rovnou); sešit = stránka
+- `src/PagesSidebar.tsx` – postranní panel: seznam stránek (jen sešity aktuálního projektu) (přepnout, přejmenovat, smazat, nová) a šablony
+- Jediný druh sešitu: vpravo panel „Nástroje“ (Appmaker + Systemmaker pod sebou; tlačítko vpravo nahoře / v menu ☰); staré pole `type` v datech se ignoruje
+- `src/MakerSidebar.tsx` – panel Nástroje: appmaker (Velikost rámu, Tlačítka + Stín), systemmaker (Bloky s ikonou
   s připsaným textem; přepínač „Řetězit za sebou“ vkládá bloky zleva doprava spojené šipkou, „Uložit systém jako velký blok“, Velké bloky, „Přidat velký blok“ → pomocná stránka s `returnTo` → „Přidat blok“ uloží a vrátí se)
 - `src/makers.ts` – rámy zařízení (px, na výšku/na šířku), typy tlačítek, hotové velké bloky (flowchart zleva doprava)
 - `src/RadiusControl.tsx` – posuvník „Zaoblení“ v panelu vlastností místo sekce „Hrany“ (obdélník, kosočtverec, obrázek; u čáry zůstává „Hrany“ = rovná/zakřivená)

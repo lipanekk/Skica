@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { PAGE_TYPES, type PageMeta, type PageType, type Project } from "./storage";
-import { TYPE_LABELS } from "./PagesSidebar";
+import type { PageMeta, Project } from "./storage";
 
 type Item = { id: string; name: string; hint?: string };
 
@@ -111,14 +110,13 @@ type ProjectProps = {
   pages: PageMeta[];
   onBack: () => void;
   onOpen: (id: string) => void;
-  onCreate: (type: PageType) => void;
+  onCreate: () => void;
   onRename: (id: string, name: string) => void;
   onDelete: (id: string) => void;
 };
 
 /** Otevřený projekt: seznam jeho sešitů. */
 export function ProjectScreen(props: ProjectProps) {
-  const [choosing, setChoosing] = useState(false);
   return (
     <div className="skica-home">
       <div className="skica-home__panel">
@@ -128,32 +126,11 @@ export function ProjectScreen(props: ProjectProps) {
           </button>
           <h1 className="skica-home__title">{props.project.name}</h1>
         </header>
-        {choosing ? (
-          <div className="skica-home__types">
-            {PAGE_TYPES.map((t) => (
-              <button
-                key={t}
-                type="button"
-                className="skica-home__primary"
-                onClick={() => {
-                  setChoosing(false);
-                  props.onCreate(t);
-                }}
-              >
-                {TYPE_LABELS[t]}
-              </button>
-            ))}
-            <button type="button" className="skica-home__secondary" onClick={() => setChoosing(false)}>
-              Zrušit
-            </button>
-          </div>
-        ) : (
-          <button type="button" className="skica-home__primary" onClick={() => setChoosing(true)}>
-            + Nový sešit
-          </button>
-        )}
+        <button type="button" className="skica-home__primary" onClick={props.onCreate}>
+          + Nový sešit
+        </button>
         <ItemList
-          items={props.pages.map((p) => ({ id: p.id, name: p.name, hint: TYPE_LABELS[p.type] }))}
+          items={props.pages.map((p) => ({ id: p.id, name: p.name }))}
           empty="Zatím žádné sešity."
           onOpen={props.onOpen}
           onRename={props.onRename}

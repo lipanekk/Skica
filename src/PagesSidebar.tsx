@@ -1,12 +1,6 @@
 import { useState } from "react";
 import { Sidebar } from "@excalidraw/excalidraw";
-import type { PageMeta, PageType, Template } from "./storage";
-
-export const TYPE_LABELS: Record<PageType, string> = {
-  whiteboard: "Whiteboard",
-  appmaker: "Appmaker",
-  systemmaker: "Systemmaker",
-};
+import type { PageMeta, Template } from "./storage";
 
 export const PAGES_SIDEBAR = "skica-pages";
 
@@ -15,7 +9,7 @@ type Props = {
   activeId: string;
   templates: Template[];
   onSelect: (id: string) => void;
-  onAdd: (type: PageType) => void;
+  onAdd: () => void;
   onRename: (id: string, name: string) => void;
   onDelete: (id: string) => void;
   onSaveTemplate: () => void;
@@ -26,7 +20,6 @@ type Props = {
 export function PagesSidebar(props: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
-  const [newType, setNewType] = useState<PageType>("whiteboard");
 
   const startRename = (page: PageMeta) => {
     setEditingId(page.id);
@@ -89,19 +82,7 @@ export function PagesSidebar(props: Props) {
           })}
         </ul>
         <div className="skica-new-page">
-          <select
-            className="skica-input"
-            title="Druh nové stránky"
-            value={newType}
-            onChange={(e) => setNewType(e.target.value as PageType)}
-          >
-            {(Object.keys(TYPE_LABELS) as PageType[]).map((t) => (
-              <option key={t} value={t}>
-                {TYPE_LABELS[t]}
-              </option>
-            ))}
-          </select>
-          <button type="button" className="skica-btn" onClick={() => props.onAdd(newType)}>
+          <button type="button" className="skica-btn" onClick={props.onAdd}>
             + Nová stránka
           </button>
         </div>
