@@ -60,6 +60,7 @@ import { AgentControls, type AgentTarget } from "./AgentControls";
 import { PencilQuickPanel } from "./PencilQuickPanel";
 import { FingerPan } from "./FingerPan";
 import { isShapeTool, ToolsGroup, type ShapeTool } from "./ToolsGroup";
+import { setPullAllowed, useSyncVersion } from "./sync";
 
 /** Výchozí styl nových tvarů: čisté čáry (ne „ručně kreslené“) a normální písmo. */
 const CLEAN_STYLE: Partial<AppState> = {
@@ -138,8 +139,14 @@ export default function App() {
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [index, setIndex] = useState<PagesIndex | null>(null);
   const onCanvas = screen.kind === "canvas";
+  const syncVersion = useSyncVersion();
 
-  // Seznamy se načtou po startu a po návratu z plátna (plátno si stránky ukládá samo).
+  // Synchronizace smí stahovat nová data jen mimo plátno (aby se nepřepsal otevřený sešit).
+  useEffect(() => {
+    setPullAllowed(!onCanvas);
+  }, [onCanvas]);
+
+  // Seznamy se načtou po startu, po návratu z plátna (plátno si stránky ukládá samo) a po stažení dat z Drive.
   useEffect(() => {
     if (onCanvas) return;
     let cancelled = false;
@@ -151,7 +158,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [onCanvas]);
+  }, [onCanvas, syncVersion]);
 
   const updateProjects = (next: Project[]) => {
     setProjects(next);
