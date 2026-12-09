@@ -65,6 +65,8 @@ export function serviceBlock(service: Service, note = ""): Block {
           type: "line",
           x: 0,
           y: 0,
+          width,
+          height,
           points: [
             [skew, 0],
             [width, 0],
