@@ -33,7 +33,8 @@ Dělej jen to, co je zadané. Nic navíc nepřidávej (funkce, knihovny, refakto
   tlačítko „Uložit jako blok“ dole uprostřed, když je něco vybrané; panel se otevře tlačítkem Bloky vpravo nahoře / v menu ☰
 - `src/ProjectsScreen.tsx` – úvodní obrazovka: projekty (vytvořit, přejmenovat, smazat, otevřít) a sešity projektu
   (nový sešit se vytvoří rovnou); sešit = stránka;
-  vzhled tmavé dřevo (hnědošedá léta), vlevo nahoře šedý nápis „Skica“ střídající 5 systémových písem
+  vzhled tmavé dřevo (hnědošedá léta); seznam projektů: vlevo velký šedý nápis „Skica“ střídající 5 systémových písem, počty, „+ Nový projekt“ a Google Drive,
+  vpravo číslovaný seznam s malými deskami sešitů; vybraný projekt (výchozí první, klepnutím na název jiný) = zvednutý sešit + lístek se sešity a Otevřít / Přejmenovat / Smazat; pod 960 px pod sebou
 - `src/PagesSidebar.tsx` – postranní panel: seznam stránek (jen sešity aktuálního projektu) (přepnout, přejmenovat, smazat, nová) a šablony
 - Jediný druh sešitu: vpravo panel „Nástroje“ (Appmaker + Systemmaker pod sebou; tlačítko vpravo nahoře / v menu ☰); staré pole `type` v datech se ignoruje
 - `src/MakerSidebar.tsx` – panel Nástroje: appmaker (Velikost rámu, Tlačítka + Stín), systemmaker (Bloky s ikonou

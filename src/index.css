@@ -1316,6 +1316,470 @@ body,
   opacity: 0.6;
 }
 
+/* ---------- Úvodní obrazovka: velký nápis + sešity na stole ---------- */
+.skica-home.skica-home--desk {
+  display: flex;
+  gap: 4rem;
+  padding: max(2.5rem, env(safe-area-inset-top, 0px)) max(3.5rem, env(safe-area-inset-right, 0px))
+    max(2.5rem, env(safe-area-inset-bottom, 0px)) max(3.5rem, env(safe-area-inset-left, 0px));
+}
+
+.skica-desk__side {
+  flex: none;
+  width: 27.5rem;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2rem;
+}
+
+.skica-desk__intro {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.skica-desk__logo {
+  height: 9.5rem;
+  display: flex;
+  align-items: center;
+  color: #7a7068;
+  font-size: 9rem;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  user-select: none;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.skica-desk__logo span {
+  animation: skica-logo-in 2s ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skica-desk__logo span {
+    animation: none;
+  }
+}
+
+.skica-desk__tagline {
+  max-width: 21rem;
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: #9a9088;
+}
+
+.skica-desk__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 21.25rem;
+}
+
+.skica-desk__new,
+.skica-desk__sync,
+.skica-desk__cover,
+.skica-desk__open,
+.skica-desk__slip-btn,
+.skica-desk__pick,
+.skica-desk__round {
+  border: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.skica-desk__new {
+  min-height: 3.75rem;
+  border-radius: 999px;
+  background: #b07a4c;
+  color: #1a1715;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.skica-desk__new:hover {
+  background: #c08a5b;
+}
+
+.skica-desk__sync {
+  min-height: 3.25rem;
+  padding: 0 1.25rem;
+  border-radius: 999px;
+  background: rgba(26, 23, 21, 0.6);
+  color: #e8e1d8;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.skica-desk__sync:hover {
+  background: rgba(26, 23, 21, 0.85);
+}
+
+.skica-desk__sync:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.skica-desk__list {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.skica-desk__row {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  min-height: 5.25rem;
+  border-bottom: 1px solid rgba(232, 225, 216, 0.07);
+}
+
+.skica-desk__row--selected {
+  padding: 1.25rem 0 1.75rem;
+}
+
+.skica-desk__num {
+  flex: none;
+  width: 2.75rem;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.875rem;
+  color: #6e655d;
+}
+
+.skica-desk__num--active {
+  color: #d9b48f;
+}
+
+/* Malé desky sešitu u nevybraného projektu. */
+.skica-desk__mini {
+  flex: none;
+  box-sizing: border-box;
+  width: 2.5rem;
+  height: 3.375rem;
+  border-radius: 2px 6px 6px 2px;
+  border-left: 5px solid rgba(0, 0, 0, 0.4);
+  box-shadow: 0 6px 10px rgba(0, 0, 0, 0.45);
+  transform: rotate(-3deg);
+}
+
+.skica-desk__row:nth-child(even) .skica-desk__mini {
+  transform: rotate(2deg);
+}
+
+.skica-desk__pick {
+  flex: 1;
+  min-width: 0;
+  min-height: 3.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.15rem;
+  padding: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+.skica-desk__name {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: rgba(232, 225, 216, 0.75);
+}
+
+.skica-desk__pick:hover .skica-desk__name {
+  color: #e8e1d8;
+}
+
+.skica-desk__count {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.875rem;
+  color: #9a9088;
+}
+
+.skica-desk__row-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.skica-desk__round {
+  width: 3rem;
+  height: 3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid #3e352e;
+  background: none;
+  color: #9a9088;
+}
+
+.skica-desk__round:hover {
+  background: rgba(232, 225, 216, 0.06);
+  color: #e8e1d8;
+}
+
+.skica-desk__round--go {
+  width: 3.5rem;
+  height: 3.5rem;
+  border: none;
+  background: #332b25;
+  color: #d9b48f;
+}
+
+.skica-desk__round--go:hover {
+  background: #403630;
+  color: #e8c49f;
+}
+
+.skica-desk__danger,
+.skica-desk__round.skica-desk__danger:hover {
+  color: #b5574a;
+}
+
+/* Vybraný projekt: zvednutý sešit. */
+.skica-desk__cover {
+  flex: none;
+  box-sizing: border-box;
+  width: 10.625rem;
+  height: 14.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 1.125rem 1rem 1rem 1.625rem;
+  border-radius: 4px 12px 12px 4px;
+  border-left: 11px solid rgba(0, 0, 0, 0.4);
+  box-shadow:
+    0 0 0 3px #b07a4c,
+    0 28px 44px rgba(0, 0, 0, 0.6);
+  transform: rotate(-2deg) translateY(-6px);
+  transition: transform 0.15s;
+}
+
+.skica-desk__cover:hover {
+  transform: rotate(-2deg) translateY(-10px);
+}
+
+.skica-desk__label {
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.625rem;
+  border-radius: 4px;
+  background: #e8e1d8;
+  text-align: left;
+}
+
+.skica-desk__label-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #1a1715;
+}
+
+.skica-desk__label .skica-desk__count {
+  font-size: 0.75rem;
+  color: #5c534b;
+}
+
+.skica-desk__ribbon {
+  width: 0.875rem;
+  height: 2.125rem;
+  background: #b07a4c;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+}
+
+/* Lístek se sešity vybraného projektu. */
+.skica-desk__slip {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem;
+  border-radius: 6px;
+  background: #e8e1d8;
+  color: #1a1715;
+  box-shadow: 0 16px 28px rgba(0, 0, 0, 0.5);
+  transform: rotate(1deg);
+}
+
+.skica-desk__slip-title {
+  margin: 0;
+  padding: 0 0.25rem 0.25rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.875rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.skica-desk__pages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.skica-desk__page {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.25rem;
+  border-bottom: 1px solid #cfc6ba;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.skica-desk__page:last-child {
+  border-bottom: none;
+}
+
+.skica-desk__page--more,
+.skica-desk__slip-empty {
+  color: #6b625a;
+  font-weight: 400;
+}
+
+.skica-desk__slip-empty {
+  margin: 0;
+  padding: 0.75rem 0.25rem;
+}
+
+.skica-desk__slip-actions {
+  display: flex;
+  gap: 0.5rem;
+  padding-top: 0.625rem;
+}
+
+.skica-desk__open {
+  flex: 1;
+  min-height: 3rem;
+  border-radius: 10px;
+  background: #2a211b;
+  color: #e8e1d8;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.skica-desk__open:hover {
+  background: #3a2e26;
+}
+
+.skica-desk__slip-btn {
+  flex: none;
+  min-height: 3rem;
+  padding: 0 0.875rem;
+  border-radius: 10px;
+  border: 1px solid #b3a89d;
+  background: none;
+  color: #2a211b;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.skica-desk__slip-btn:hover {
+  background: rgba(42, 33, 27, 0.06);
+}
+
+.skica-desk__slip-btn--icon {
+  width: 3rem;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #9a3f33;
+}
+
+.skica-desk__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 3.5rem;
+  padding: 0 0.9rem;
+  border: 1px solid #b07a4c;
+  border-radius: 10px;
+  background: #1c1714;
+  color: #f2ebe3;
+  font: inherit;
+  font-size: 1.25rem;
+}
+
+.skica-desk__input--slip {
+  flex: none;
+  background: #fff;
+  color: #1a1715;
+}
+
+/* iPad na výšku a užší okna: nápis nahoře, seznam pod ním. */
+@media (max-width: 960px) {
+  .skica-home.skica-home--desk {
+    flex-direction: column;
+    gap: 2rem;
+    padding-left: max(1.5rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1.5rem, env(safe-area-inset-right, 0px));
+  }
+
+  .skica-desk__side {
+    width: auto;
+    min-height: 0;
+  }
+
+  .skica-desk__logo {
+    height: 6rem;
+    font-size: 5.5rem;
+  }
+
+  .skica-desk__actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    max-width: none;
+  }
+
+  .skica-desk__new,
+  .skica-desk__sync {
+    padding: 0 1.5rem;
+  }
+
+  .skica-desk__list {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 600px) {
+  .skica-desk__cover,
+  .skica-desk__num {
+    display: none;
+  }
+
+  .skica-desk__name {
+    font-size: 1.5rem;
+  }
+
+  .skica-desk__slip-actions {
+    flex-wrap: wrap;
+  }
+}
+
 /* ---------- iPad / Apple Pencil ---------- */
 /* Safe-area (výřez, indikátor plochy); na PC je env() 0, nic se nemění. */
 .skica-app .excalidraw .App-menu_bottom {
