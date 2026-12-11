@@ -90,6 +90,9 @@ const DOT_GAP = 32;
  */
 let penState: Pick<AppState, "penMode" | "penDetected"> = { penMode: false, penDetected: false };
 
+/** Výchozí je tmavý režim; přepnutí se pamatuje i pro další otevřené sešity. */
+let themeState: AppState["theme"] = THEME.DARK;
+
 /** Stav panelu zaoblení: zobrazený, pro které obdélníky a s jakou hodnotou. */
 type RadiusUi = { visible: boolean; ids: string; value: number; dark: boolean };
 
@@ -267,7 +270,7 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
     visible: false,
     ids: "",
     value: DEFAULT_RADIUS,
-    dark: false,
+    dark: themeState === THEME.DARK,
   });
 
   const [activeTool, setActiveTool] = useState("selection");
@@ -342,6 +345,7 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
           ...scene.appState,
           ...CLEAN_STYLE,
           ...penState,
+          theme: themeState,
           viewBackgroundColor: "transparent",
           currentItemRoundness: radius > 0 ? "round" : "sharp",
         },
@@ -479,6 +483,7 @@ function Canvas({ projectId, pageId, onBack }: CanvasProps) {
     }
     updateDots(appState);
     if (appState.penDetected) penState = { penMode: appState.penMode, penDetected: true };
+    themeState = appState.theme;
     setActiveTool(appState.activeTool.type);
     // Sekce „Ikona a text“: vybraný je právě jeden tvar (spolu s jeho textem a ikonou).
     const selected = elements.filter((el) => !el.isDeleted && appState.selectedElementIds[el.id]);

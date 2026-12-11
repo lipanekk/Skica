@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { PageMeta, Project } from "./storage";
 import { runSync, signIn, signOut, useSyncStatus } from "./sync";
 
@@ -97,6 +97,31 @@ function SyncButton() {
   );
 }
 
+/** Písma, mezi kterými se střídá nápis „Skica“ (systémová, bez stahování). */
+const LOGO_FONTS = [
+  'Georgia, "Times New Roman", serif',
+  '"Brush Script MT", "Snell Roundhand", "Segoe Script", cursive',
+  '"Courier New", Courier, monospace',
+  'Impact, "Arial Black", "Helvetica Neue", sans-serif',
+  '"Trebuchet MS", "Gill Sans", system-ui, sans-serif',
+];
+
+/** Šedý nápis „Skica“ vlevo nahoře, každé 2 s jiným písmem. */
+function AnimatedLogo() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const t = window.setInterval(() => setI((n) => (n + 1) % LOGO_FONTS.length), 2000);
+    return () => window.clearInterval(t);
+  }, []);
+  return (
+    <div className="skica-home__logo" aria-label="Skica">
+      <span key={i} style={{ fontFamily: LOGO_FONTS[i] }}>
+        Skica
+      </span>
+    </div>
+  );
+}
+
 type ProjectsProps = {
   projects: Project[];
   pages: PageMeta[];
@@ -111,6 +136,7 @@ export function ProjectsScreen(props: ProjectsProps) {
   const count = (id: string) => props.pages.filter((p) => p.projectId === id).length;
   return (
     <div className="skica-home">
+      <AnimatedLogo />
       <div className="skica-home__panel">
         <header className="skica-home__header">
           <h1 className="skica-home__title">Projekty</h1>
