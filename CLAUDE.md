@@ -16,7 +16,7 @@ Dělej jen to, co je zadané. Nic navíc nepřidávej (funkce, knihovny, refakto
   (tlačítko „Zpět“ do projektu vpravo nahoře / v menu ☰): jazyk cs-CZ, načtení + autosave, přepínání stránek, šablony,
   čistý styl nových tvarů (roughness 0, písmo Nunito), zaoblení obdélníků (posuvník, výchozí 16 px),
   po nakreslení obdélníku / kosočtverce / elipsy rovnou psaní textu,
-  vpravo nahoře tlačítko stránek a tmavého režimu (jen PC; na mobilu v menu ☰),
+  vpravo nahoře tlačítko stránek a tmavého režimu (jen PC; na mobilu v menu ☰); výchozí je tmavý režim a přepnutí se pamatuje mezi sešity,
   tečkované pozadí (vrstva `.skica-dots` pod průhledným plátnem, posouvá se se scrollem/zoomem; skutečná barva
   pozadí stránky se drží mimo Excalidraw; v tmavém režimu vlastní tmavá #1b1b21 a tlumené tečky, vlastní barva stránky se invertuje), neon vzhled ovládání (fialová #7B4CE9), panel vlastností vlevo přes celou výšku
 - `src/ToolsGroup.tsx` – tlačítko „Tvary“ v liště místo 6 tlačítek (obdélník … tužka); nástroj jde z nabídky
@@ -32,7 +32,8 @@ Dělej jen to, co je zadané. Nic navíc nepřidávej (funkce, knihovny, refakto
 - `src/BlocksSidebar.tsx` – panel Bloky: uložit výběr jako blok (i s obrázky), vložit kopii doprostřed obrazovky (klepnutí) nebo přetažením bloku z panelu na plátno na místo, kde se pustí (myš, prst i pero; i v panelu Nástroje), přejmenovat, smazat;
   tlačítko „Uložit jako blok“ dole uprostřed, když je něco vybrané; panel se otevře tlačítkem Bloky vpravo nahoře / v menu ☰
 - `src/ProjectsScreen.tsx` – úvodní obrazovka: projekty (vytvořit, přejmenovat, smazat, otevřít) a sešity projektu
-  (nový sešit se vytvoří rovnou); sešit = stránka
+  (nový sešit se vytvoří rovnou); sešit = stránka;
+  vzhled tmavé dřevo (hnědošedá léta), vlevo nahoře šedý nápis „Skica“ střídající 5 systémových písem
 - `src/PagesSidebar.tsx` – postranní panel: seznam stránek (jen sešity aktuálního projektu) (přepnout, přejmenovat, smazat, nová) a šablony
 - Jediný druh sešitu: vpravo panel „Nástroje“ (Appmaker + Systemmaker pod sebou; tlačítko vpravo nahoře / v menu ☰); staré pole `type` v datech se ignoruje
 - `src/MakerSidebar.tsx` – panel Nástroje: appmaker (Velikost rámu, Tlačítka + Stín), systemmaker (Bloky s ikonou
